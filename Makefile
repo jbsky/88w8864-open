@@ -2,22 +2,28 @@
 #
 #   make         build 88W8864.bin
 #   make check   build it and compare it with release.md5
+#   make test    build it and run the tests on it (needs the Python module unicorn)
 #   make clean   remove the image and the Python caches
 
 PYTHON ?= python3
 IMAGE  := 88W8864.bin
+STEP   := build6
+MAP    := maps/null1.map
 SRCS   := $(wildcard tools/*.py os/* os/data/* maps/*)
 
 all: $(IMAGE)
 
 $(IMAGE): $(SRCS)
-	$(PYTHON) tools/patch_stock_os2.py - $@ build5
+	$(PYTHON) tools/patch_stock_os2.py - $@ $(STEP)
 
 check: $(IMAGE)
 	md5sum -c release.md5
 
+test: $(IMAGE)
+	$(PYTHON) tools/test_nullframe.py $(IMAGE) $(MAP)
+
 clean:
 	rm -rf $(IMAGE) tools/__pycache__
 
-.PHONY: all check clean
+.PHONY: all check test clean
 .DELETE_ON_ERROR:

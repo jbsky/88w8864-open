@@ -22,13 +22,17 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends ca-certificates git make python3 \
-            gcc-arm-none-eabi=15:14.2.rel1-1 binutils-arm-none-eabi=2.44-3+23+b1
+            gcc-arm-none-eabi=15:14.2.rel1-1 binutils-arm-none-eabi=2.44-3+23+b1 \
+            python3-unicorn
           arm-none-eabi-gcc --version | sed -n 1p
 
       - uses: actions/checkout@v4
 
       - name: image, md5 against release.md5
         run: make check
+
+      - name: tests, in an emulator
+        run: make test
 
       - uses: actions/upload-artifact@v4
         with:

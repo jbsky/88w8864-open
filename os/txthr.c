@@ -716,6 +716,15 @@ void tx_thread(void)
 				if (!r5)
 					continue;
 				len = H(W(r5 + 4));
+				/* not in the stock, which drops it with the empty frames: a null / QoS
+				 * null frame of the host has no body.  The hardware sends nothing for a
+				 * zero length: give it four zero bytes, the length of the firmware's own
+				 * null frames (null_send) */
+				if (!len && (H(W(r5 + 4) + 2) & 0x7C) == 0x48) {
+					len = 4;
+					H(W(r5 + 4)) = 4;
+					W(W(r5 + 4) + 32) = 0;
+				}
 				if (len > 4000 || !len) {
 					W(DATA_PATH + 76) += 1;
 					W(RX_COUNTERS + 36) += 1;
