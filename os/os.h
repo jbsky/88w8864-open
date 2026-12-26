@@ -78,5 +78,8 @@ static inline u32 up4(u32 q)
 	return (q & 3) ? q + 4 - (q & 3) : q;
 }
 
+/* halfword + 106 of a frame, that nothing else uses: encrypted by the host */
+#define FR_CRYPTED	0xA55Au
+
 #include "api.h"
 #endif

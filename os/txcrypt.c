@@ -27,6 +27,8 @@ void tx_encrypt(volatile u8 *fr, volatile u8 *e)
 
 	if (!e || (c = e[142]) == 1)
 		return;
+	if (H(fr + 106) == FR_CRYPTED)
+		return;
 	if (REG8(RADIO_STATE + 67) && !(H(h + 2) & 12))
 		return;
 	if (c == 0) {

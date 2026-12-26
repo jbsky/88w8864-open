@@ -668,6 +668,7 @@
 0001577c dfs_on
 00015808 rec_band2g
 000159c8 key_set
+00015bc8 tx_submit_key
 00015c24 sqram_tables_build
 00015d08 os_boot
 00015d80 txq_remove
@@ -712,7 +713,6 @@
 00016c18 ve_tid_queue
 00016c64 bdt_e_get
 00016cac tx_encrypt
-00016ddc tx_submit_key
 00016e20 tbtt_slot
 00016e4c mq_count
 00016ef4 csa_ie_upd
@@ -874,7 +874,7 @@
 000325c0 rate_tables_build
 00032b20 tx_prepare
 000331a4 tx_from_host
-000338f4 mac_init
+00033904 mac_init
 00033e10 qnull_send
 000341c4 pwr_cal
 00034548 rate_set_build

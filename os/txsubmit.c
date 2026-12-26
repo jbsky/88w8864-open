@@ -86,12 +86,14 @@ out0:
 
 /* stock 0x3448: submit with the frame's key mode - protected frames of a BSS
  * whose pairwise / group cipher is the hardware path (type 2) go with a3 = 0
- * and the key index H(e + 8), others with a3 = 1 */
+ * and the key index H(e + 8), others with a3 = 1.  Not in the stock: so do
+ * the frames that the host has encrypted itself (os/txhost.c) */
 u32 tx_submit_key(volatile u8 *fr, s32 q, volatile u8 *e)
 {
 	u32 h = *(volatile u32 *)(fr + 4), b = e[143], k = 0;
 
-	if ((*(volatile u16 *)(h + 2) & 0x4000) && e && e[142] != 1) {
+	if ((*(volatile u16 *)(h + 2) & 0x4000) && e && e[142] != 1 &&
+	    *(volatile u16 *)(fr + 106) != FR_CRYPTED) {
 		k = *(volatile u16 *)(e + 8);
 		if (e[50] == 2 || e[51] == 2)
 			return tx_hw_submit(fr, q, k & 0xFFFF, 0, b);

@@ -38,8 +38,8 @@ class TxPath:
     def post(self, _):
         self.posts.append(self.chip.mem(BUF, 48))
 
-    def send(self, control, length, queue=1, body=b'', to=A, cipher=1, flags=0):
-        """the descriptor of the driver and its frame; cipher 1: no key"""
+    def send(self, control, length, queue=1, body=b'', to=A, cipher=1, flags=0, keys=(0, 0)):
+        """the descriptor of the driver and its frame; cipher 1: no key; keys: kind of the pairwise and of the group key"""
         c = self.chip
         self.posts, self.freed, self.asked = [], 0, {}
         frame = struct.pack('<HHH', length, control, 0) + to + B + B
@@ -50,6 +50,7 @@ class TxPath:
         sta = bytearray(0x140)
         sta[0:6] = to
         struct.pack_into('<HH', sta, 8, 1, 1)
+        sta[48:52] = bytes((1, 1) + keys)
         sta[142] = cipher
         for addr, value in ((0x18B10, 1), (0x18B64 + 40, 0), (CHAIN + 4, 1), (CHAIN + 48, BUF), (0x18B64 + 32, 14), (0x8000A000, RING)):
             c.put32(addr, value)

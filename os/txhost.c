@@ -29,6 +29,11 @@ u32 tx_from_host(volatile u8 *hd, u32 buf, volatile u32 *paid, volatile u32 *pq,
 	fp = hd[30];
 	rx_stat_pop(hd);
 	ROM_MEMCLR(fr, 116);
+	/* not in the stock: bit 0 of the flags of the descriptor, the host has
+	 * encrypted the frame itself (a group frame of a VLAN interface, which
+	 * has a key of its own) */
+	if (hd[56] & 1)
+		H(fr + 106) = FR_CRYPTED;
 	B(fr + 105) = sl;
 	B(fr + 104) = fp == 1 ? 0x55 : 0;
 	W(fr + 4) = buf;
