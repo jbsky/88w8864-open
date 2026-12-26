@@ -56,6 +56,15 @@ u32 sta_insert(u8 *T)
 	return 1;
 }
 
+/* Not in the stock: no group key for station p any more; the entry whose key slot
+ * held the one of a mesh peer (os/key.c) is free again */
+void key_slot_free(u8 *p)
+{
+	if (p[0x31] & 0x80)
+		list_push((void *)STBL, (void *)(STA_TABLE + 276 * (p[0x31] & 0x3F)));
+	p[0x31] = 0;
+}
+
 u32 sta_remove(u8 *mac)
 {
 	u8 *p = (u8 *)sta_find_ctx((const volatile u8 *)((u32)mac));
@@ -78,6 +87,7 @@ u32 sta_remove(u8 *mac)
 				*(volatile u16 *)0x18B06 = 0;
 		}
 	}
+	key_slot_free(p);
 	p[6] = 0;
 	*(volatile u32 *)(p + 252) = 0;
 	p[256] = 0;

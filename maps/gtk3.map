@@ -757,6 +757,7 @@
 00018010 ve_delay1k
 0001801c ve_delay
 00018028 ssid_set
+00018088 key_slot_free
 000180d0 ie_cp_csa
 0001811c os_memcmp
 00018198 put

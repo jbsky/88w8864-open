@@ -67,6 +67,7 @@
 0000ef94 board_src.c.o(.text.host_word)
 00012dd0 sta.c.o(.text.sta_ht_mode)
 00018028 macmisc.c.o(.text.ssid_set)
+00018088 statbl.c.o(.text.key_slot_free)
 00017a20 sta_init.c.o(.text.sta_rate_init)
 00014bac hostcmd.c.o(.text.hc_126.constprop.0)
 00014e54 cau.S.o(.text)

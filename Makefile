@@ -7,8 +7,8 @@
 
 PYTHON ?= python3
 IMAGE  := 88W8864.bin
-STEP   := build6
-MAP    := maps/null1.map
+STEP   := build7
+MAP    := maps/gtk3.map
 SRCS   := $(wildcard tools/*.py os/* os/data/* maps/*)
 
 all: $(IMAGE)
@@ -21,6 +21,7 @@ check: $(IMAGE)
 
 test: $(IMAGE)
 	$(PYTHON) tools/test_nullframe.py $(IMAGE) $(MAP)
+	$(PYTHON) tools/test_keyslots.py $(IMAGE) $(MAP)
 
 clean:
 	rm -rf $(IMAGE) tools/__pycache__

@@ -18,6 +18,7 @@
 #define WEP_KEY   0x1C488u
 
 #define KEYTBL	0xC00BA21Cu
+#define STBL	0x201ECu
 
 typedef u32 (*fn2r)(u32, u32);
 
@@ -85,19 +86,30 @@ void key_set(u8 *k, u8 *sta)
 	 * macid) holds our transmit key, which it would overwrite.  Left out of
 	 * the hardware: the peer's group frames reach the host raw. */
 	if (fl & 2) {
-		/* feature gtk2: the driver reserves a station id (flags bits
-		 * 8..15) whose unicast key slot takes this peer's group key;
-		 * e[0x31] = 0x80 | slot tells rx_decrypt */
-		u32 s = (fl >> 8) & 0xFF;
+		/* a driver that knows of it (flags bits 8..15 not zero) gets the
+		 * unicast key slot of a station for this key; e[0x31] = 0x80 |
+		 * slot tells rx_decrypt.  The driver gives a number there, but
+		 * its numbers are not ours: up to 7.2.240.40 that slot could be
+		 * the one of a station, whose pairwise key it replaced.  Take an
+		 * entry out of the free stations, until the peer or its key goes
+		 * (key_slot_free). */
+		u32 s = e[0x31], n;
 
-		if (type == 2 && *(u16 *)(k + 12) && s && s <= 64) {
-			os_memcpy(e + 84, k + 14, 16);
-			os_memcpy((u8 *)(KEYTBL + (s - 1) * 16), k + 14, 16);
-			e[0x33] = type;
-			e[0x31] = 0x80 | (s - 1);
+		if (type != 2 || !*(u16 *)(k + 12) || !(fl & 0xFF00))
+			return;
+		if (!(s & 0x80)) {
+			n = tbl_alloc(STBL);
+			if (!n)
+				return;
+			s = 0x80 | REG8(n + 29);
 		}
+		os_memcpy(e + 84, k + 14, 16);
+		os_memcpy((u8 *)(KEYTBL + (s & 0x3F) * 16), k + 14, 16);
+		e[0x33] = type;
+		e[0x31] = s;
 		return;
 	}
+	key_slot_free(e);
 	e[0x31] = 1;				/* group */
 	e[0x33] = type;
 	*(volatile u16 *)(e + 0x88) = *(u32 *)(k + 8) > 3 ? 0 : *(u32 *)(k + 8) & 3;
@@ -134,7 +146,7 @@ void key_del(u8 *k)
 	if (*(u32 *)(k + 4) & 8)
 		e[0x30] = 0;
 	if (*(u32 *)(k + 4) & 6)
-		e[0x31] = 0;
+		key_slot_free(e);
 }
 
 static u32 wep_key_build(const volatile u8 *src, u32 t)

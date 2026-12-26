@@ -581,6 +581,7 @@ void csa_arm(u32 b, u32 v);
 
 /* os/statbl.c */
 u32 sta_insert(u8 *T);
+void key_slot_free(u8 *p);
 u32 sta_remove(u8 *mac);
 u32 sta_ctx_init(u32 macid, u32 aid, u32 sid, u8 *T);
 u32 sta_rate_blk(u32 macid, u8 *r, u32 idx);
