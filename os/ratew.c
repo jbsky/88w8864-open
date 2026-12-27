@@ -229,7 +229,13 @@ u32 rate_set_build(volatile u8 *rs, u32 b)
 			msk[0] = 3;
 			x = 0x304;
 		}
-		sl = 0;
+		/* only those that the host has left to the station ("iw set
+		 * bitrates"), and the legacy rates below the VHT ones when that
+		 * is none */
+		msk[0] &= w34;
+		x &= w34;
+		if (msk[0] | x)
+			sl = 0;
 		msk[1] = x;
 	}
 	ROM_MEMCLR((u32)rs + 104, 464);

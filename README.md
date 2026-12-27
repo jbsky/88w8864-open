@@ -6,7 +6,7 @@ by the Linux `mwlwifi` driver in place of `88W8864.bin` and speaks the same host
 interface.  It is developed and tested with a fork of `mwlwifi` (mesh hardware crypto,
 open-firmware support); the upstream driver has not been tested with it.
 
-Release 7.2.240.42.  The image is built from this tree alone: no part of the original
+Release 7.2.240.43.  The image is built from this tree alone: no part of the original
 firmware is needed or included.
 
 ## What works
@@ -27,6 +27,8 @@ this router alone was understood, until the next peering.
 
 `per_sta_vif` and VLAN interfaces need 7.2.240.42 or later: mac80211 encrypts their group
 frames itself, and the radio encrypted them once more.
+
+From 7.2.240.43 on, `iw set bitrates` also holds for the HT rates of an 802.11ac station.
 
 Measured on the test bench (TCP, iperf3): mesh 5 GHz VHT80 about 350 Mbit/s each way,
 mesh 2.4 GHz about 31 / 23 Mbit/s, station 2.4 GHz about 33 / 28 Mbit/s.

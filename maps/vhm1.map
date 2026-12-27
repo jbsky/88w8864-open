@@ -363,7 +363,8 @@
 0000b984 mac_600_set
 0000b99c hc_bastream.constprop.0
 0000be3c CSWTCH.74
-0000be68 sta_add
+0000be40 sta_add
+0000bf40 sta_vht_left
 0000bfa8 msg_pool_init
 0000c01c ve_sq_ent_20
 0000c028 bss_mac_set
@@ -380,7 +381,7 @@
 0000cc2a bss_cnt4
 0000cc34 hc_dispatch
 0000d530 hc_11f0.constprop.0
-0000d5f0 rx_pn_out
+0000d5f8 rx_pn_out
 0000d628 board_rf_tbl
 0000d6a4 st_board_cbs
 0000d6ec board_cau_tbl

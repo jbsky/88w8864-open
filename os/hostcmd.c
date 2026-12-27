@@ -761,6 +761,7 @@ static __attribute__((noinline)) void hc_11f0(u32 host, u8 *b)
 	}
 	s = STA_RATES + 596 * REG8(p + 13);
 	S = STA_TABLE + 276 * (REG32(s) & 0xFF);
+	sta_vht_left(b + 0xE);
 	/* feature ra4: the peer's CAM entry (PHY mode: legacy, HT one or two
 	 * streams) is derived from the rates at station add (sta_rates, stock
 	 * 0x8368): derive it again from the new block, else a peer added under

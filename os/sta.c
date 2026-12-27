@@ -49,6 +49,8 @@ u32 sta_add(u32 macid, u8 *mac, u32 aid, u32 unused, u32 rates, u8 *p6, u32 v7)
 		REG8(STA_E(T[13]) + 156) = p6[0];
 		REG8(STA_E(T[13]) + 157) = v7;
 	}
+	if (rates)
+		sta_vht_left((u8 *)rates);
 	sta_rate_blk(macid, (u8 *)rates, T[13]);
 	sta_rates((u8 *)rates, mac, T[13], macid, (u32)mac);
 	{
@@ -58,6 +60,16 @@ u32 sta_add(u32 macid, u8 *mac, u32 aid, u32 unused, u32 rates, u8 *p6, u32 v7)
 			REG32(0x18D54) += 1;
 	}
 	return r;
+}
+
+/* a station to which the host has left no VHT rate ("iw set bitrates") is an HT
+ * one, with the ladder of these */
+void sta_vht_left(u8 *rates)
+{
+	if ((*(volatile u32 *)(rates + 24) & 0x3F) == 0x3F) {
+		*(volatile u32 *)(rates + 28) = 0;
+		rates[32] = 0;
+	}
 }
 
 typedef u32 (*fn3r)(u32, u32, u32);

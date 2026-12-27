@@ -560,6 +560,7 @@ void sqram_tables_build(void);
 /* os/sta.c */
 u32 sta_add(u32 macid, u8 *mac, u32 aid, u32 unused, u32 rates, u8 *p6, u32 v7);
 void sta_rates(u8 *r, u8 *mac, u32 idx, u32 r9in, u32 slin);
+void sta_vht_left(u8 *rates);
 u32 sta_ht_mode(u32 idx);
 u32 sta_w30(u32 i);
 u32 sta_w34(u32 i);
