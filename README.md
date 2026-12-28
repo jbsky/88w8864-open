@@ -1,25 +1,43 @@
 # Open firmware for the Marvell 88W8864
 
 An open-source replacement for the closed firmware of the Marvell (now NXP) 88W8864
-802.11ac radio, the chip in the Linksys WRT1900AC v1 and similar boards.  It is loaded
-by the Linux `mwlwifi` driver in place of `88W8864.bin` and speaks the same host
-interface.  It is developed and tested with a fork of `mwlwifi` (mesh hardware crypto,
-open-firmware support); the upstream driver has not been tested with it.
+802.11ac radio, the chip in the Linksys WRT1200AC, WRT1900AC (v1 and v2) and WRT1900ACS.
+It is loaded by the Linux `mwlwifi` driver in place of `88W8864.bin` and speaks the same
+host interface.
 
 Release 7.2.240.43.  The image is built from this tree alone: no part of the original
-firmware is needed or included.
+firmware is needed.  Its tables of hardware values come from there (see below).
+
+**Keep a way back.**  It was tested at length on one router only, a WRT1900AC v1, and each
+radio of a WRT1900AC v2 ran as an access point for ten minutes of traffic.  On the other
+models nobody has reported a trial yet.
 
 ## What works
 
-Tested on a WRT1900AC v1 (OpenWrt, `mwlwifi`):
+Tried on a WRT1900AC v1 (OpenWrt 25.12) with the driver of the branch
+[`open-firmware`](https://github.com/jbsky/mwlwifi/tree/open-firmware), at 5 GHz, with a
+Qualcomm QCA9880 at the other end: of 71 checks, 41 pass, 5 fail (see the limits) and 25 do
+not apply to this chip or to this bench.
 
-- access point, both bands, several BSS per radio, HT40 / VHT80;
-- station (client) mode, WDS (4-address) on the AP and the station side;
-- 802.11s mesh with hardware CCMP for management and data frames;
-- TX/RX block-ack (window 64), rate adaptation, temperature reading.
+| | |
+|---|---|
+| Access point | up to 16 BSS per radio, hidden name, WMM parameters, power save of the clients |
+| Client | joins another access point |
+| 4 addresses (WDS) | access point and client |
+| 802.11s mesh | encrypted by the chip, beside access points |
+| Ciphers | none, TKIP, CCMP-128; WPA, WPA2, both at once, WPA3 (SAE), WPA2-Enterprise |
+| 802.11w | AES-128-CMAC |
+| Renewed keys | group and pairwise, under traffic |
+| Widths | 20 and 40 MHz; 80 MHz at 5 GHz; 802.11a only |
+| Rates | block ack, rate adaptation, one to three antennas |
+| For the administrator | scan with the access point up, survey, monitor interface, temperature |
 
-From 7.2.240.40 on, the null frames of the host are sent, so that hostapd can tell a silent
-client from one that has gone.
+At 2.4 GHz the same router carries encrypted meshes in service, but it did not go through
+this series.
+
+The driver matters.  The hardware encryption of a mesh, the beacons made by mac80211 and
+the fate of each frame given back to mac80211 need the branch above; the upstream driver
+has not been tested with this firmware.
 
 Use 7.2.240.41 or later for a mesh.  Before it, the group key of a peer could take the
 place of the pairwise key of another one: the link was up, but nothing that peer sent to
@@ -30,8 +48,33 @@ frames itself, and the radio encrypted them once more.
 
 From 7.2.240.43 on, `iw set bitrates` also holds for the HT rates of an 802.11ac station.
 
-Measured on the test bench (TCP, iperf3): mesh 5 GHz VHT80 about 350 Mbit/s each way,
-mesh 2.4 GHz about 31 / 23 Mbit/s, station 2.4 GHz about 33 / 28 Mbit/s.
+### Limits
+
+- **At 2.4 GHz, a far phone slows down a lot beside a near client.**  Reproduced here: 6 to
+  7 Mbit/s alone, 1 Mbit/s while a near client downloads.  The frames it missed are sent
+  again too late, and it drops them.  A Linux client at a similar distance waits longer and
+  is hardly affected.  The cause is still being looked for.
+- **No CCMP-256 nor GCMP**, and none of the 802.11w ciphers that go with them: the chip is not
+  announced with them.  WPA3 works, with CCMP.
+- **Four aggregation sessions per radio**, for all the clients and mesh peers together.  The
+  traffic beyond goes frame by frame, much slower: with five classes of traffic to one
+  client, the fifth gets about 70 Mbit/s where the others get 390 to 470.
+- **The transmit power** comes from the calibration data of the router: a setting made with
+  `iw` or LuCI changes nothing.
+- **40 MHz with the second channel below (HT40-)**: the client of the bench did not join.
+- **A channel switch announced to the clients**: that client was lost.
+- **The RTS threshold** does nothing for aggregates: none is preceded by an RTS.
+- **TKIP** is held to 54 Mbit/s by the 802.11n standard, and deprecated: use CCMP.
+- **Not tried**: radar channels.
+
+Measured on the test bench (TCP, iperf3, 5 GHz, a client with 3 streams):
+
+| | to the client | from the client |
+|---|---|---|
+| Access point, 80 MHz, CCMP | 456 to 482 Mbit/s | 477 to 486 Mbit/s |
+| Access point, 40 MHz (802.11ac) | 341 Mbit/s | 266 Mbit/s |
+| Access point, 20 MHz (802.11ac) | 177 Mbit/s | 115 Mbit/s |
+| Mesh, 80 MHz, encrypted | 495 Mbit/s | 475 Mbit/s |
 
 ## Build
 
@@ -48,7 +91,7 @@ The build is reproducible bit for bit with the toolchain above; the CI
 (`.github/workflows/build.yml`) checks it on every push and keeps the image as an
 artifact.
 
-`make` runs `python3 tools/patch_stock_os2.py - 88W8864.bin build8`; the argument `-` means
+`make` runs `python3 tools/patch_stock_os2.py - 88W8864.bin build9`; the argument `-` means
 "no original image": the image is built from `os/` only.
 Install the result as `/lib/firmware/mwlwifi/88W8864.bin` and cold-boot the board (a
 driver reload does not reload the chip).
@@ -63,7 +106,7 @@ driver reload does not reload the chip).
 | `tools/` | the builder: compiles, links, places and frames the image for the chip's boot ROM |
 
 The builder's name and its many steps come from the history of the project, which
-replaced the original firmware one function at a time; `build8` is the current,
+replaced the original firmware one function at a time; `build9` is the current,
 fully open image.  A branch to the open function is still left at many of the
 addresses the original firmware used for its functions (no source calls them by
 address any more); the boot ROM of the chip also rewrites four code words at fixed
