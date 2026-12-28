@@ -63,7 +63,6 @@ From 7.2.240.43 on, `iw set bitrates` also holds for the HT rates of an 802.11ac
   `iw` or LuCI changes nothing.
 - **40 MHz with the second channel below (HT40-)**: the client of the bench did not join.
 - **A channel switch announced to the clients**: that client was lost.
-- **The RTS threshold** does nothing for aggregates: none is preceded by an RTS.
 - **TKIP** is held to 54 Mbit/s by the 802.11n standard, and deprecated: use CCMP.
 - **Not tried**: radar channels.
 
