@@ -5,7 +5,7 @@ An open-source replacement for the closed firmware of the Marvell (now NXP) 88W8
 It is loaded by the Linux `mwlwifi` driver in place of `88W8864.bin` and speaks the same
 host interface.
 
-Release 7.2.240.44.  The image is built from this tree alone: no part of the original
+Release 7.2.240.45.  The image is built from this tree alone: no part of the original
 firmware is needed.  Its tables of hardware values come from there (see below).
 
 **Keep a way back.**  It was tested at length on one router only, a WRT1900AC v1, and each
@@ -90,7 +90,7 @@ The build is reproducible bit for bit with the toolchain above; the CI
 (`.github/workflows/build.yml`) checks it on every push and keeps the image as an
 artifact.
 
-`make` runs `python3 tools/patch_stock_os2.py - 88W8864.bin build10`; the argument `-` means
+`make` runs `python3 tools/patch_stock_os2.py - 88W8864.bin build11`; the argument `-` means
 "no original image": the image is built from `os/` only.
 Install the result as `/lib/firmware/mwlwifi/88W8864.bin` and cold-boot the board (a
 driver reload does not reload the chip).
@@ -105,7 +105,7 @@ driver reload does not reload the chip).
 | `tools/` | the builder: compiles, links, places and frames the image for the chip's boot ROM |
 
 The builder's name and its many steps come from the history of the project, which
-replaced the original firmware one function at a time; `build10` is the current,
+replaced the original firmware one function at a time; `build11` is the current,
 fully open image.  A branch to the open function is still left at many of the
 addresses the original firmware used for its functions (no source calls them by
 address any more); the boot ROM of the chip also rewrites four code words at fixed

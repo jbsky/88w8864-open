@@ -878,12 +878,12 @@
 00033904 mac_init
 00033e10 qnull_send
 000341c4 pwr_cal
-00034548 rate_set_build
 00034ae8 rx_data_pass
 00035150 tx_done
 00035708 globals_init
 00035b38 rate_apply
 00035eb4 tx_thread
+000361c4 rate_set_build
 0003fe9c ROM_FREE
 0003fea4 ROM_STACK
 80002000 SOC_BASE

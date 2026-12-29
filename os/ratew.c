@@ -123,6 +123,10 @@ u32 rate_set_add(volatile u8 *rs, u32 kind, u32 idx, u32 bw)
  * (+579).  Returns 1, 0 if b is out of range.  Transcribed label for label;
  * the VHT-skip path reuses the last slot index as the stock does (r4, 0 on
  * the first pass where the stock has the caller's r4). */
+/* not in the stock, which takes it for granted: whether station sid (entry S) takes
+ * the short guard interval in the VHT frames of width bw (0: 20, 1: 40, 2: 80 MHz) */
+#define VHT_SGI(S, sid, bw)	((bw) == 2 ? REG8((S) + 58) & 0x20 : sta_ht_cap(sid, bw))
+
 u32 rate_set_build(volatile u8 *rs, u32 b)
 {
 	u16 vm[4];
@@ -229,13 +233,13 @@ u32 rate_set_build(volatile u8 *rs, u32 b)
 			msk[0] = 3;
 			x = 0x304;
 		}
-		/* only those that the host has left to the station ("iw set
-		 * bitrates"), and the legacy rates below the VHT ones when that
-		 * is none */
+		/* not in the stock: only those that the host has left to the
+		 * station ("iw set bitrates"), and the legacy rates below the
+		 * VHT ones when that is none */
 		msk[0] &= w34;
 		x &= w34;
 		if (msk[0] | x)
-			sl = 0;
+		sl = 0;
 		msk[1] = x;
 	}
 	ROM_MEMCLR((u32)rs + 104, 464);
@@ -283,7 +287,7 @@ u32 rate_set_build(volatile u8 *rs, u32 b)
 			y = W(0x18E84 + 12 * j + 4 * fp) & (1u << i);
 			if (!(x & y))
 				continue;
-			if (!(bw == 2 && i == 9 && W(RADIO_STATE + 56) != 2)) {
+			if (!(bw == 2 && i == 9 && W(RADIO_STATE + 56) != 2 && VHT_SGI(S, sid, bw))) {
 				r4 = rate_set_add(rs, 2, (i | j << 4) & 0xFF, bw) & 0xFF;
 				if (r4 == 0xFF)
 					break;
@@ -292,7 +296,7 @@ u32 rate_set_build(volatile u8 *rs, u32 b)
 				W((u32)rs + 584) = r4;
 				first_vht = 1;
 			}
-			if (W(RADIO_STATE + 56) == 3 &&
+			if (W(RADIO_STATE + 56) == 3 && VHT_SGI(S, sid, bw) &&
 			    (i > 4 || (j == 2 && bw == 2) || (j == 1 && bw == 2 && i == 4))) {
 				r4 = rate_set_add(rs, 2, (i | j << 4) & 0xFF, bw) & 0xFF;
 				if (r4 == 0xFF)

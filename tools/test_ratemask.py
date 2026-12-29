@@ -26,9 +26,9 @@ WHOLE = {1: 'M1/20 M2/20 M2/40 M3/20 M3/40 M4/40 V1.2/80 V1.3/80 V1.4/80 V1.5/80
          3: 'M0/20 M1/20 M2/40 M8/40 M9/40 V1.2/80 V2.1/80 V2.2/80 V2.3/80 V3.2/80 V3.2/80s V2.4/80 V2.4/80s V3.4/80 V3.4/80s V3.5/80 V3.5/80s V3.7/80 V3.7/80s V3.8/80 V3.8/80s V3.9/80s'}
 
 
-def block(legacy, ht, vht):
+def block(legacy, ht, vht, ht_cap=0x01EF, vht_cap=0x0F8259B2, width=2):
     """what the driver says of the station (struct peer_info), 80 MHz"""
-    b = struct.pack('<IIHHBB6sIIIB', legacy, ht, 0x000C, 0x01EF, 0x17, 0, bytes(6), 0, vht, 0x0F8259B2, 2)
+    b = struct.pack('<IIHHBB6sIIIB', legacy, ht, 0x000C, ht_cap, 0x17, 0, bytes(6), 0, vht, vht_cap, width)
     assert len(b) == 33
     return b
 

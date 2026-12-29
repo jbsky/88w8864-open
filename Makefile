@@ -7,8 +7,8 @@
 
 PYTHON ?= python3
 IMAGE  := 88W8864.bin
-STEP   := build10
-MAP    := maps/baq1.map
+STEP   := build11
+MAP    := maps/sgi1.map
 SRCS   := $(wildcard tools/*.py os/* os/data/* maps/*)
 
 all: $(IMAGE)
@@ -25,6 +25,7 @@ test: $(IMAGE)
 	$(PYTHON) tools/test_hostcrypt.py $(IMAGE) $(MAP)
 	$(PYTHON) tools/test_ratemask.py $(IMAGE) $(MAP)
 	$(PYTHON) tools/test_giveback.py $(IMAGE) $(MAP)
+	$(PYTHON) tools/test_guard.py $(IMAGE) $(MAP)
 
 clean:
 	rm -rf $(IMAGE) tools/__pycache__
