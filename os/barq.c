@@ -94,33 +94,46 @@ void ba_rtx_done(u32 q)
 	B(q + 1310) = 0;
 }
 
-void ba_rtx_run(u32 n)
+/* the Block-Ack of queue n is here: free what it acknowledges; 1: it is still awaited */
+static u32 drain(u32 n)
 {
-	u32 q = BA_STREAMS + 1336 * n, lim, i = 0, bit = 0x80u << n;
+	u32 q = BA_STREAMS + 1336 * n, busy = 0;
 
-	lim = W(0x197CC + 4 * H(q + 1332)) + 4 * B(q + 1312);
-	while (i < lim) {
-		u32 busy = 0;
-
-		__asm__ volatile("movs r0, #0\n1: adds r0, r0, #1\n cmp r0, #20\n bcc 1b" ::: "r0", "cc");
-		irq_save();
-		if (B(q + 1316)) {
-			busy = 1;
-		} else {
-			ba_rtx_done(q);
-			if (B(q + 1312))
-				rom_q_91e(3, bit, 0, 0);
-			else
-				B(q + 1318) = 1;
-		}
-		irq_restore();
-		if (!busy)
-			break;
-		i++;
+	irq_save();
+	if (B(q + 1316)) {
+		busy = 1;
+	} else {
+		ba_rtx_done(q);
+		if (B(q + 1312))
+			rom_q_91e(3, 0x80u << n, 0, 0);
+		else
+			B(q + 1318) = 1;
 	}
-	if (i == lim)
-		rom_q_91e(3, bit, 0, 0);
+	irq_restore();
+	return busy;
+}
+
+static void leave(u32 n, u32 late)
+{
+	u32 q = BA_STREAMS + 1336 * n;
+
+	if (late)
+		rom_q_91e(3, 0x80u << n, 0, 0);
 	else
 		W(q + 1300) += 1;
 	W(q + 1296) += 1;
+}
+
+
+void ba_rtx_run(u32 n)
+{
+	u32 q = BA_STREAMS + 1336 * n, lim, i;
+
+	lim = W(0x197CC + 4 * H(q + 1332)) + 4 * B(q + 1312);
+	for (i = 0; i < lim; i++) {
+		__asm__ volatile("movs r0, #0\n1: adds r0, r0, #1\n cmp r0, #20\n bcc 1b" ::: "r0", "cc");
+		if (!drain(n))
+			break;
+	}
+	leave(n, i == lim);
 }

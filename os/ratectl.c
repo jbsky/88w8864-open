@@ -297,6 +297,8 @@ void airtime_tick(void)
 {
 	u32 A = 0x1C468, Sx = 0x1C474, C = MAC_CTX, p;
 
+	if ((W(0x18B48) | W(0x18B4C)) && !(B(0x18D02) & 3))
+		rom_q_91e(3, 4, 0, 0);
 	if (B(A + 5) && B(A + 2)) {
 		u32 go = 1;
 

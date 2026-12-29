@@ -264,7 +264,7 @@ void txq_stop_tick(void)
 {
 	u32 q, r5 = 0, FB = 0x18BF2;
 
-	ps_buf_age();
+
 	for (q = 0; q < 8; q++) {
 		u32 c;
 
@@ -638,6 +638,7 @@ idle:
 
 #define CH(h)   (DMA_CHAINS + 1320 * (h))
 
+
 void tx_thread(void)
 {
 	u32 r7 = 0, e, r4;
@@ -647,8 +648,17 @@ void tx_thread(void)
 		e = rtos_q_recv(3, 0xFFFF, 1);
 		if (!W(0x18B10))
 			continue;
-		if (e & 64) {
+		/* feature baq1: the queues that were closed, every 40 ms (airtime_tick) and no longer
+		 * once a second: the host can open a session there 40 to 80 ms after it closed one,
+		 * not 1 to 2 s */
+		if (e & 4) {
 			txq_stop_tick();
+			e &= ~4u;
+			if (!e)
+				continue;
+		}
+		if (e & 64) {
+			ps_buf_age();
 			e &= ~64u;
 			if (!e)
 				continue;
@@ -716,10 +726,10 @@ void tx_thread(void)
 				if (!r5)
 					continue;
 				len = H(W(r5 + 4));
-				/* not in the stock, which drops it with the empty frames: a null / QoS
-				 * null frame of the host has no body.  The hardware sends nothing for a
-				 * zero length: give it four zero bytes, the length of the firmware's own
-				 * null frames (null_send) */
+				/* feature null1: a null / QoS null frame of the host has no body and the
+				 * stock drops it with the empty frames.  The hardware sends nothing for a
+				 * zero length (feature bcn2): give it four zero bytes, the length of the
+				 * firmware's own null frames (null_send) */
 				if (!len && (H(W(r5 + 4) + 2) & 0x7C) == 0x48) {
 					len = 4;
 					H(W(r5 + 4)) = 4;

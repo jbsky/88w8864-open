@@ -110,7 +110,6 @@
 00004498 rate_adapt
 000045a8 ba_rtx_done
 000047cc bss_csa_set
-000048f8 airtime_tick
 00004b74 air_window
 00004d40 thr3_wake
 00004d60 rate_per
@@ -320,6 +319,7 @@
 00009fd2 ve_cfg_8e
 00009fec thr3_create
 0000a0bc sys_init
+0000a158 airtime_tick
 0000a460 radio_state_init
 0000a53c rx_thread
 0000a808 tx_evt
