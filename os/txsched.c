@@ -26,15 +26,23 @@ u32 txq_sched(u32 q)
 	u32 t = BA_STREAMS + 1336 * q, s, p, ba = BA_CTRL + 20 * q;
 	u32 cnt = 0, last = 0, short_ = 0, seq0, seq1 = 0, r8 = 0, hq, st, x, r;
 
+	if (softba_closing(q))
+		return 0;
+	softba_refill(q);
+	if (softba_turn(q))
+		return 0;
 	irq_save();
 	if (!B(t + 0x525) || !(s = W(t + 0x500))) {
 		irq_restore();
 		return 0;
 	}
+	softba_hold(q);
 	seq0 = seq_of(s);
 top:
 	p = W(s);
 	if (W(p + 84) & 1)
+		goto next;
+	if (softba_asleep(q, B(p + 95)))
 		goto next;
 	if (B(t + 0x52A) != 1) {
 		txq_remove(p, B(t + 0x523), 1);
@@ -83,6 +91,7 @@ ours:
 		r8 = W(BA_STATIONS + 4 * hq);
 	if (B(p + 95)) {
 		if (MAC600 - W(p + 100) > 0x7A120) {
+			softba_old(q);
 			if (q < 8) {
 				u32 k = B(0x18D32 + q);
 
@@ -109,7 +118,9 @@ ours:
 		if (q < 8)
 			W(AC(q) + 0x168) += 1;
 	}
-	B(p) = 1;
+	else
+		softba_begin(q, p);
+	B(p) = softba_tries(q);
 	B(p + 1) = 0;
 	W(p + 84) = 5;
 	B(p + 94) = 0;
@@ -163,6 +174,9 @@ ours:
 	x = (W(p + 40) >> 8) & 0x7F;
 	x = B((W(CUR_WIDTH) ? 0x1979C : 0x197B4) + x);
 	cnt += 1;
+	softba_sent(q, cnt - 1, seq_of(s));
+	if (softba_probe(q))
+		x = 1;
 	if (cnt >= x) {
 		W(ba + 8) = 1;
 		last = 1;
@@ -176,7 +190,7 @@ ours:
 
 		B(p + 90) = 1;
 		H(t + 0x534) = (W(p + 40) >> 8) & 0x7F;
-		W(a) = (W(a) & 0xFFFF) | (short_ ? 0x4000000 : 0x3000000);
+		W(a) = (W(a) & 0xFFFF) | softba_tail(hq, short_ ? 0x4000000 : 0x3000000);
 	} else {
 		W(ba + 8) = 0;
 		B(p + 90) = 0;
@@ -188,6 +202,8 @@ ours:
 		if (q < 8)
 			W(AC(q) + 0x184) += 1;
 	}
+	if (r == 1 && softba_again(B(p + 95)))
+		H(p + 106) = FR_CRYPTED;
 	cnt &= 0xFF;
 	B(p + 95) += 1;
 	W(0x18C44) += 1;
@@ -203,8 +219,13 @@ end:
 		B(t + 0x524) = 1;
 		B(t + 0x526) = 0;
 	} else {
+		if (softba_asleep(q, 1))
+			B(t + 0x524) = 0;
 		B(t + 0x526) = 1;
 	}
 	irq_restore();
+	softba_go(q);
+	if (!cnt)
+		softba_next(q);
 	return 1;
 }

@@ -213,6 +213,7 @@ L6710:
 		MAC(0x390) = W(RX_RINGS + 28);
 		goto top;
 	}
+	softba_pm(h);
 	if (!B(RADIO_STATE + 66) && !(H(h + 2) & 0x200)) {
 		if (!r7)
 			r7 = sta_find_ctx((const volatile u8 *)(h + 12));
@@ -224,6 +225,8 @@ L6710:
 			ps_rx_update((volatile u8 *)h, 0, (volatile u8 *)r7);
 		}
 	}
+	if (r7)
+		softba_heard(r7, d);
 	if (W(PREAMBLE_AUTO))
 		B(PREAMBLE_SHORT) = (W(SOFTAP_MODE) || (W(d + 84) & 1)) ? 1 : 0;
 	W(0x18758 + 4) = B(d + 11);

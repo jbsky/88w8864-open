@@ -15,7 +15,7 @@ sys.path += [HERE, os.path.dirname(HERE)]
 from fw_itcm import itcm_image  # noqa: E402
 
 END, STACK, SCRATCH = 0xE0000000, 0x3F000, 0x3F100
-ROM_MEMCLR = 0xFFFF782C
+ROM_MEMCLR, ROM_UDIV = 0xFFFF782C, 0xFFFF79FC
 
 
 class Chip:
@@ -34,6 +34,7 @@ class Chip:
         uc.mem_map(0xFFFF0000, 0x10000)
         uc.hook_add(UC_HOOK_CODE, self._rom, begin=0xFFFF0000, end=0xFFFFFFFF)
         self.running = False
+        self.divides = False        # test_ratemask.py and test_guard.py hold ladders noted with 0 for each division
 
     def _return(self, value):
         self.uc.reg_write(UC_ARM_REG_R0, value & 0xFFFFFFFF)
@@ -42,6 +43,8 @@ class Chip:
     def _rom(self, uc, addr, size, _):
         if addr == ROM_MEMCLR:
             uc.mem_write(uc.reg_read(UC_ARM_REG_R0), bytes(uc.reg_read(UC_ARM_REG_R1)))
+        if addr == ROM_UDIV and self.divides:
+            return self._return(uc.reg_read(UC_ARM_REG_R0) // max(1, uc.reg_read(UC_ARM_REG_R1)))
         self._return(0)
 
     def args(self, n):

@@ -50,7 +50,9 @@ void host_thread(void)
 	}
 	rtos_timer_start(W(G + 48), 100, 100);
 	for (;;) {
-		u32 e = rtos_q_recv(0, 0xFF7F, 1);
+		/* while a Block-Ack is awaited the thread does not sleep, but it still takes the
+		 * commands of the host */
+		u32 e = softba_poll() ? rtos_q_poll(0, 0xFF7F) : rtos_q_recv(0, 0xFF7F, 1);
 
 		if (!e)
 			continue;

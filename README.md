@@ -5,7 +5,7 @@ An open-source replacement for the closed firmware of the Marvell (now NXP) 88W8
 It is loaded by the Linux `mwlwifi` driver in place of `88W8864.bin` and speaks the same
 host interface.
 
-Release 7.2.240.45.  The image is built from this tree alone: no part of the original
+Release 7.2.240.82.  The image is built from this tree alone: no part of the original
 firmware is needed.  Its tables of hardware values come from there (see below).
 
 **Keep a way back.**  It was tested at length on one router only, a WRT1900AC v1, and each
@@ -44,27 +44,53 @@ place of the pairwise key of another one: the link was up, but nothing that peer
 this router alone was understood, until the next peering.
 
 `per_sta_vif` and VLAN interfaces need 7.2.240.42 or later: mac80211 encrypts their group
-frames itself, and the radio encrypted them once more.
+frames itself, and the radio encrypted them once more.  The driver has to say which frames these
+are: the one of the branch above does not do it yet.
 
 From 7.2.240.43 on, `iw set bitrates` also holds for the HT rates of an 802.11ac station.
 
 ### Limits
 
-- **At 2.4 GHz, a far phone slows down a lot beside a near client.**  Reproduced here: 6 to
-  7 Mbit/s alone, 1 Mbit/s while a near client downloads.  The frames it missed are sent
-  again too late, and it drops them.  A Linux client at a similar distance waits longer and
-  is hardly affected.  The cause is still being looked for.
+- **At 2.4 GHz, a far phone slows down a lot beside a near client.**  Seen here: 6 to
+  7 Mbit/s alone, 1 Mbit/s while a near client downloads.  When a frame of an aggregate is
+  lost, the chip asks the client to give it up, and TCP slows down.  From 7.2.240.82 on the
+  firmware can prevent this for two clients: see below.
 - **No CCMP-256 nor GCMP**, and none of the 802.11w ciphers that go with them: the chip is not
   announced with them.  WPA3 works, with CCMP.
 - **Four aggregation sessions per radio**, for all the clients and mesh peers together.  The
   traffic beyond goes frame by frame, much slower: with five classes of traffic to one
   client, the fifth gets about 70 Mbit/s where the others get 390 to 470.
+- **WPA2-Enterprise**: when the server asks the client again, the traffic sometimes stops for
+  some seconds.
 - **The transmit power** comes from the calibration data of the router: a setting made with
   `iw` or LuCI changes nothing.
 - **40 MHz with the second channel below (HT40-)**: the client of the bench did not join.
 - **A channel switch announced to the clients**: that client was lost.
 - **TKIP** is held to 54 Mbit/s by the 802.11n standard, and deprecated: use CCMP.
 - **Not tried**: radar channels.
+
+### Lost frames at 2.4 GHz
+
+From 7.2.240.82 on, the firmware can send the lost frames of an aggregate again itself, in
+place of the chip.  It does so for an access point at 2.4 GHz when the driver asks for it:
+the parameter `soft_ampdu` of the `mwlwifi` module, in a driver that has it, on by default
+there.  A change counts for the sessions that open afterwards.
+
+The two modes in turn for an hour, on a WRT1900AC v1 (TCP, two clients downloading at once,
+Mbit/s, means of 12 minutes per mode):
+
+| | far client, chip | far client, firmware | other client, chip | other client, firmware |
+|---|---|---|---|---|
+| beside a near one (1 stream) | 4.0 | 6.3 | 10.7 | 12.4 |
+| beside a fast one (3 streams) | 4.5 | 4.9 | 41.0 | 46.4 |
+
+- That far client is a USB stick under Linux.  A far phone gains more, at the expense of the
+  near client: 2.2 to 10.7 Mbit/s, and 18.7 to 14.1 for the near one (six runs of 25 s per
+  mode).  Beside the fast client: 2.7 to 7.1, and 69 to 54 for the fast one (four runs).
+- Two clients at a time.  A third one can take the place of a silent or a nearer one; the
+  others stay with the chip, as does a client faster than 75 Mbit/s.
+- The processor of the router works more: 12 % in place of 7 %, and 15 % in place of 12 %.
+- It has run on one router only.
 
 Measured on the test bench (TCP, iperf3, 5 GHz, a client with 3 streams):
 
@@ -90,7 +116,7 @@ The build is reproducible bit for bit with the toolchain above; the CI
 (`.github/workflows/build.yml`) checks it on every push and keeps the image as an
 artifact.
 
-`make` runs `python3 tools/patch_stock_os2.py - 88W8864.bin build11`; the argument `-` means
+`make` runs `python3 tools/patch_stock_os2.py - 88W8864.bin build14`; the argument `-` means
 "no original image": the image is built from `os/` only.
 Install the result as `/lib/firmware/mwlwifi/88W8864.bin` and cold-boot the board (a
 driver reload does not reload the chip).
@@ -105,7 +131,7 @@ driver reload does not reload the chip).
 | `tools/` | the builder: compiles, links, places and frames the image for the chip's boot ROM |
 
 The builder's name and its many steps come from the history of the project, which
-replaced the original firmware one function at a time; `build11` is the current,
+replaced the original firmware one function at a time; `build14` is the current,
 fully open image.  A branch to the open function is still left at many of the
 addresses the original firmware used for its functions (no source calls them by
 address any more); the boot ROM of the chip also rewrites four code words at fixed

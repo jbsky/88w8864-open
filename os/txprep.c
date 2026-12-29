@@ -98,6 +98,7 @@ L365C:
 			r9 = W(e + 140);
 	}
 L3672:
+	q = softba_queue(q);
 	c32 = H(fr + 32);
 	if (((c32 >> 5) & 3) == 3) {
 		if (!W(BA_CTRL + 20 * q + 12) || B(0x18B48 + q)) {
@@ -206,6 +207,11 @@ L3872:
 L38AC:
 	if (!W(BA_CTRL + 20 * q + 12))
 		goto L3A3C;
+	/* the other frames of this queue keep their attempts: the stock left them only one */
+	if (q <= 3 && !(type == 2 && st == 8 &&
+	    sta_slot_match((const volatile u8 *)(W(fr + 4) + 6), H(fr + 32) & 0xF, q & 0xFF,
+			   (const volatile u8 *)(W(fr + 4) + 12))))
+		goto L3A3C;
 	r7 &= ~0x2000u;
 	W(0xC0004F2C + 4 * q) += 1;
 	W(0xC0004F4C + 4 * q) += 1;
@@ -227,6 +233,8 @@ L38AC:
 		ba_win(q, seq);
 		B(0x18BEA + q) = 0;
 		p = (u32)e + 2 * tid;
+		if (softba_first(q))
+			H(p + 196) = (seq - 1) & 0xFFF;
 		if (((H(p + 196) + 1) & 0xFFF) < seq) {
 			H(p + 212) = seq;
 			mac_254_set_wait(q);
@@ -243,7 +251,7 @@ L39E8:
 	    sta_slot_match((const volatile u8 *)(W(fr + 4) + 6), H(fr + 32) & 0xF, q & 0xFF,
 			   (const volatile u8 *)(W(fr + 4) + 12))) {
 		W(fr + 28) = r7 & ~0x300u;
-		if (txq_enqueue(fr, q) == 1)
+		if (softba_enqueue(fr, q) == 1)
 			return 1;
 		CNT(72);
 		goto fail;

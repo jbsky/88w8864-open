@@ -1460,6 +1460,13 @@ STEPS['sgi1'] = dict(STEPS['baq1'], defs=['-DOS_FW_RELEASE=0x0702F02D'] + STEPS[
 # build11: sgi1 without the stock image (sgi1's placement)
 STEPS['build11'] = dict(STEPS['sgi1'], nostock=True, veneers='veneers.S', pin_place='maps/sgi1.place',
                         pin_keeps='maps/sgi1.keeps')
+# sba1: from sgi1: the firmware sends the lost frames of two A-MPDU sessions again, when the host asks for it
+# (os/softba.c, tools/test_softretry.py); 0x2E to 0x51 were images of the bench
+STEPS['sba1'] = dict(STEPS['sgi1'], defs=['-DOS_FW_RELEASE=0x0702F052'] + STEPS['sgi1']['defs'][1:] + ['-DOS_SOFTBA'],
+                     auto=STEPS['sgi1']['auto'] + ['softba.c'])
+# build14: sba1 without the stock image (sba1's placement)
+STEPS['build14'] = dict(STEPS['sba1'], nostock=True, veneers='veneers.S', pin_place='maps/sba1.place',
+                        pin_keeps='maps/sba1.keeps')
 
 STEPS['leaf23m'] = dict(STEPS['leaf22'], auto=STEPS['leaf22']['auto'] + ['rate_word.c'],
                         entries=STEPS['leaf22']['entries'] + [
@@ -1495,7 +1502,7 @@ STEPS['snapb'] = dict(STEPS['boot'], auto=STEPS['boot']['auto'] + ['snap.c', 'st
 # Stable placement: a step is built with every unit pinned where its parent (an on-air
 # validated step, map in maps/) put it; only new code takes new room.  Re-shuffling the
 # holes woke latent placement bugs twice (0x8050, then an intermittent BssStart hang).
-STEP_PARENT = {'sgi1': 'baq1', 'build11': 'sgi1', 'baq1': 'vhm1', 'build10': 'baq1', 'vhm1': 'hcr1', 'build9': 'vhm1', 'hcr1': 'gtk3', 'build8': 'hcr1', 'gtk3': 'null1', 'build7': 'gtk3', 'null1': 'src2', 'build6': 'null1', 'src2': 'src1', 'build5': 'src2', 'src1': 'chip2', 'build4': 'src1', 'build3': 'chip2', 'chip2': 'chip1', 'build2': 'chip1', 'chip1': 'data1dk', 'build1': 'data1dk', 'data1dk': 'data1dj', 'data1dj': 'data1dg', 'data1dg': 'data1df', 'data1df': 'data1de', 'data1de': 'data1dd', 'data1dd': 'data1db', 'data1db': 'own2', 'own2': 'data1c2', 'data1c2': 'data1c1', 'data1c1': 'data1c0', 'data1c0': 'data1b', 'data1b': 'data1a', 'data1a': 'own1', 'own1': 'start1d', 'start1d': 'start1c', 'start1c': 'start1b', 'start1b': 'start1a', 'start1a': 'scrub1', 'scrub1': 'ra5', 'ra5': 'ra4', 'ra4': 'ra3', 'ra3': 'ra2', 'ra2': 'ra1', 'ra1': 'rxpn1', 'rxpn1': 'txs2', 'txs2': 'gtk2', 'leaf14': 'leaf13', 'leaf15': 'leaf14', 'leaf16': 'leaf15', 'leaf17': 'leaf16', 'leaf18': 'leaf17', 'leaf19': 'leaf18', 'leaf20': 'leaf19', 'leaf21': 'leaf20', 'leaf22': 'leaf21', 'leaf23': 'leaf22', 'leaf24': 'leaf23', 'leaf25': 'leaf24', 'leaf26': 'leaf25', 'leaf27': 'leaf26', 'leaf28': 'leaf27', 'leaf29': 'leaf28', 'leaf30': 'leaf29', 'leaf31': 'leaf30', 'leaf32': 'leaf31', 'leaf33': 'leaf32', 'leaf34': 'leaf33', 'leaf35': 'leaf34', 'leaf36': 'leaf35', 'leaf37': 'leaf36', 'leaf38': 'leaf37', 'leaf39': 'leaf38', 'leaf40': 'leaf39', 'leaf41': 'leaf40', 'leaf42': 'leaf41', 'leaf43': 'leaf42', 'leaf44': 'leaf43', 'leaf45': 'leaf44', 'leaf46': 'leaf45', 'leaf47': 'leaf46', 'leaf48': 'leaf47', 'leaf49': 'leaf48', 'leaf50': 'leaf49', 'bcn1': 'leaf50', 'bcn2': 'bcn1', 'txs1': 'bcn2', 'ps1': 'txs1', 'mesh1': 'ps1', 'mesh2': 'mesh1', 'mesh3': 'mesh2', 'rxflag1': 'mesh3', 'gtk1': 'rxflag1', 'gtk2': 'gtk1', 'leaf38a': 'leaf37', 'leaf38b': 'leaf37', 'leaf29a': 'leaf28', 'leaf29b': 'leaf28', 'leaf23m': 'leaf22', 'leaf23e': 'leaf22', 'leaf22a': 'leaf21', 'leaf22b': 'leaf21', 'leaf22c': 'leaf21', 'leaf22d': 'leaf21'}
+STEP_PARENT = {'sba1': 'sgi1', 'build14': 'sba1', 'sgi1': 'baq1', 'build11': 'sgi1', 'baq1': 'vhm1', 'build10': 'baq1', 'vhm1': 'hcr1', 'build9': 'vhm1', 'hcr1': 'gtk3', 'build8': 'hcr1', 'gtk3': 'null1', 'build7': 'gtk3', 'null1': 'src2', 'build6': 'null1', 'src2': 'src1', 'build5': 'src2', 'src1': 'chip2', 'build4': 'src1', 'build3': 'chip2', 'chip2': 'chip1', 'build2': 'chip1', 'chip1': 'data1dk', 'build1': 'data1dk', 'data1dk': 'data1dj', 'data1dj': 'data1dg', 'data1dg': 'data1df', 'data1df': 'data1de', 'data1de': 'data1dd', 'data1dd': 'data1db', 'data1db': 'own2', 'own2': 'data1c2', 'data1c2': 'data1c1', 'data1c1': 'data1c0', 'data1c0': 'data1b', 'data1b': 'data1a', 'data1a': 'own1', 'own1': 'start1d', 'start1d': 'start1c', 'start1c': 'start1b', 'start1b': 'start1a', 'start1a': 'scrub1', 'scrub1': 'ra5', 'ra5': 'ra4', 'ra4': 'ra3', 'ra3': 'ra2', 'ra2': 'ra1', 'ra1': 'rxpn1', 'rxpn1': 'txs2', 'txs2': 'gtk2', 'leaf14': 'leaf13', 'leaf15': 'leaf14', 'leaf16': 'leaf15', 'leaf17': 'leaf16', 'leaf18': 'leaf17', 'leaf19': 'leaf18', 'leaf20': 'leaf19', 'leaf21': 'leaf20', 'leaf22': 'leaf21', 'leaf23': 'leaf22', 'leaf24': 'leaf23', 'leaf25': 'leaf24', 'leaf26': 'leaf25', 'leaf27': 'leaf26', 'leaf28': 'leaf27', 'leaf29': 'leaf28', 'leaf30': 'leaf29', 'leaf31': 'leaf30', 'leaf32': 'leaf31', 'leaf33': 'leaf32', 'leaf34': 'leaf33', 'leaf35': 'leaf34', 'leaf36': 'leaf35', 'leaf37': 'leaf36', 'leaf38': 'leaf37', 'leaf39': 'leaf38', 'leaf40': 'leaf39', 'leaf41': 'leaf40', 'leaf42': 'leaf41', 'leaf43': 'leaf42', 'leaf44': 'leaf43', 'leaf45': 'leaf44', 'leaf46': 'leaf45', 'leaf47': 'leaf46', 'leaf48': 'leaf47', 'leaf49': 'leaf48', 'leaf50': 'leaf49', 'bcn1': 'leaf50', 'bcn2': 'bcn1', 'txs1': 'bcn2', 'ps1': 'txs1', 'mesh1': 'ps1', 'mesh2': 'mesh1', 'mesh3': 'mesh2', 'rxflag1': 'mesh3', 'gtk1': 'rxflag1', 'gtk2': 'gtk1', 'leaf38a': 'leaf37', 'leaf38b': 'leaf37', 'leaf29a': 'leaf28', 'leaf29b': 'leaf28', 'leaf23m': 'leaf22', 'leaf23e': 'leaf22', 'leaf22a': 'leaf21', 'leaf22b': 'leaf21', 'leaf22c': 'leaf21', 'leaf22d': 'leaf21'}
 PIN_MAP = None
 PIN_PLACE = None                # maps/<step>.place: placement by (object, section)
 NOSTOCK = False                 # build1: no stock image read (step key 'nostock')
@@ -1654,6 +1661,13 @@ def build(place, auto=(), free=()):
             lst = lst + [f'. = 0x{a - REGIONS[reg][0]:x}; {e}' for a, e in sorted(pos[reg])]
             if lst:
                 lds.append(f'  .{reg} 0x{REGIONS[reg][0]:x} : {{ {" ".join(lst)} }}')
+        if any('.bss' in l_ for o_ in objs for l_ in subprocess.run(['arm-none-eabi-objdump', '-h', o_], check=True, capture_output=True,
+                                                                    text=True, cwd=d).stdout.splitlines()
+               if len(l_.split()) > 2 and l_.split()[1].startswith('.bss.')):
+            # our own variables (softba.c): after the code, not where the ROM kernel writes; os/boot.c clears them
+            lds.append('  .bss ADDR(.append2) + SIZEOF(.append2) (NOLOAD) : { . = ALIGN(4); os_bss = .; *(.bss .bss.*); . = ALIGN(4); '
+                       'os_bss_end = .; }')
+            lds.append(f'  ASSERT(os_bss_end <= 0x{SQINIT_SRC:x}, "no room for .bss")')
         lds.append('  /DISCARD/ : { *(.ARM.attributes) *(.comment) }\n}')
         ld = os.path.join(d, 'os.ld')
         open(ld, 'w').write('\n'.join(lds))

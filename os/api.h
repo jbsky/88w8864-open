@@ -512,6 +512,7 @@ void ring_init(void);
 u32 rtos_bytepool_init(u32 id);
 u32 rtos_q_send(u32 q, u32 msg);
 u32 rtos_q_recv(u32 q, u32 a, u32 b);
+u32 rtos_q_poll(u32 q, u32 a);
 u32 rom_q_91e(u32 i, u32 b, u32 c, u32 d);
 u32 rom_q_8de(u32 i, u32 b, u32 c, u32 d);
 u32 rom_q_8f4(u32 i, u32 b, u32 c, u32 d);
@@ -559,8 +560,8 @@ void sqram_tables_build(void);
 
 /* os/sta.c */
 u32 sta_add(u32 macid, u8 *mac, u32 aid, u32 unused, u32 rates, u8 *p6, u32 v7);
-void sta_rates(u8 *r, u8 *mac, u32 idx, u32 r9in, u32 slin);
 void sta_vht_left(u8 *rates);
+void sta_rates(u8 *r, u8 *mac, u32 idx, u32 r9in, u32 slin);
 u32 sta_ht_mode(u32 idx);
 u32 sta_w30(u32 i);
 u32 sta_w34(u32 i);
@@ -637,6 +638,37 @@ void tx_reclaim_all(void);
 u32 txq_remove(u32 pkt, u32 q, u32 rel);
 
 /* os/txsched.c */
+u32 softba_queue(u32 q);
+u32 softba_again(u32 n);
+void softba_old(u32 q);
+void softba_begin(u32 q, u32 p);
+void softba_open(u32 r4, u32 sta, u32 bytes, u32 dens, const u8 *L);
+void softba_refill(u32 q);
+u32 softba_enqueue(volatile u8 *fr, u32 q);
+void softba_tick(void);
+u32 softba_closing(u32 q);
+void softba_close(u32 r4);
+void softba_ba(u32 match, u32 q);
+void softba_late(u32 q);
+u32 softba_wait(u32 q);
+u32 softba_poll(void);
+u32 softba_turn(u32 q);
+void softba_next(u32 q);
+u32 softba_tries(u32 q);
+void softba_back(u32 q, u32 status);
+u32 ba_rtx_look(u32 n, u32 t0, u32 most);
+u32 softba_first(u32 q);
+u32 softba_probe(u32 q);
+void softba_pm(u32 h);
+void softba_heard(u32 sta, u32 d);
+void softba_check(u32 sta, const u8 *L);
+u32 softba_asleep(u32 q, u32 again);
+void softba_hold(u32 q);
+void softba_go(u32 q);
+u32 softba_tail(u32 q, u32 v);
+void softba_sent(u32 q, u32 n, u32 seq);
+u32 softba_mine(u32 q, u32 start, const volatile u8 *bits);
+void softba_came(u32 q, u32 t0);
 u32 txq_sched(u32 q);
 
 /* os/txsubmit.c */

@@ -219,6 +219,7 @@ done:
 		buf_free(p);
 		goto adv;
 ac_q:
+		softba_back(q, H(p + 2));
 		if (!(f84 & 4)) {
 			B(p + 94) = 0;
 			H(p + 88) = 13;

@@ -30,6 +30,12 @@ void ba_rtx_done(u32 q)
 			do {
 				u32 fr = W(cur), r8 = 0, tq;
 
+				/* the frame is not in the queue any more (it was acknowledged
+				 * before): the stock went on to the end of the queue, forgot
+				 * the frames that follow and sent them again */
+				d = ((H(W(fr + 4) + 24) >> 4) - fp) & 0xFFF;
+				if (d && d < 2048)
+					break;
 				if (W(fr + 84) & 1) {
 					prev = cur;
 					cur = W(cur + 4);
@@ -104,6 +110,7 @@ static u32 drain(u32 n)
 		busy = 1;
 	} else {
 		ba_rtx_done(q);
+		softba_refill(n);
 		if (B(q + 1312))
 			rom_q_91e(3, 0x80u << n, 0, 0);
 		else
@@ -124,11 +131,39 @@ static void leave(u32 n, u32 late)
 	W(q + 1296) += 1;
 }
 
+/* the same for a session of softba.c, whose Block-Ack is awaited longer: the stock gave up after
+ * some hundreds of microseconds, sent all again, and then the Block-Ack came.  1: come back. */
+u32 ba_rtx_look(u32 n, u32 t0, u32 most)
+{
+	u32 late, busy;
+
+	irq_save();
+	busy = B(BA_STREAMS + 1336 * n + 1316);
+	irq_restore();
+	if (!busy) {
+		/* before drain(): its event lets the transmit thread start the next group at once */
+		softba_came(n, t0);
+		drain(n);
+		late = 0;
+	} else if (REG32(CLOCK_US) - t0 < most) {
+		return 1;
+	} else {
+		softba_late(n);
+		/* sent again */
+		B(BA_STREAMS + 1336 * n + 1316) = 0;
+		late = 1;
+	}
+	leave(n, late);
+	softba_next(n);
+	return 0;
+}
 
 void ba_rtx_run(u32 n)
 {
 	u32 q = BA_STREAMS + 1336 * n, lim, i;
 
+	if (softba_wait(n))
+		return;
 	lim = W(0x197CC + 4 * H(q + 1332)) + 4 * B(q + 1312);
 	for (i = 0; i < lim; i++) {
 		__asm__ volatile("movs r0, #0\n1: adds r0, r0, #1\n cmp r0, #20\n bcc 1b" ::: "r0", "cc");

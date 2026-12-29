@@ -29,6 +29,7 @@ u32 rx_frame(u32 i)
 		goto out;
 	}
 	fc = H(h + 2);
+	softba_pm(h);
 	if (!(fc & 12) && ((fc >> 4) & 0xF) == 13) {
 		r4 = sta_find_ctx((const volatile u8 *)(h + 12));
 		if (r4)
@@ -42,6 +43,7 @@ u32 rx_frame(u32 i)
 			 * buffering), so the PS-Poll goes to the host like a data frame */
 			goto host;
 		case 9:
+			softba_ba(0, 0);
 			if (!B(0x18AFF))
 				break;
 			ba_bar_match((volatile u8 *)h);

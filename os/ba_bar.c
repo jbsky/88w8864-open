@@ -55,7 +55,10 @@ u32 ba_bar_match(volatile u8 *f)
 				break;
 		if (k < 6)
 			continue;
+		if (!softba_mine(i, H(f + 34) >> 4, f + 36))
+			return (u32)f;
 		B(t + 0x524) = 0;
+		softba_ba(1, i);
 		H(t + 0x528) = H(f + 34) >> 4;
 		for (k = 0; k < 8; k++)
 			B(t + 0x508 + k) = f[36 + k];

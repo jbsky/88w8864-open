@@ -30,12 +30,15 @@ static void zero(u32 *dst, u32 n)		/* n: multiple of 4 */
 
 #define SQINIT_SRC	0x39000		/* os/data/sqram_init.txt, placed raw by the image builder */
 
+extern u32 os_bss[], os_bss_end[];	/* from the linker */
+
 void os_boot(void)
 {
 	copy((u8 *)0xC0003000, (const u8 *)SQINIT_SRC, 0x1F2C);
 	zero((u32 *)0x1AD14, 0x14F1C);
 	zero((u32 *)HOST_CMD, 0x590);		/* the stock copied 0xC zero bytes, then zeroed the rest */
 	zero((u32 *)0xC0004F2C, 0xB5ED0);
+	zero(os_bss, (u32)os_bss_end - (u32)os_bss);	/* our own variables: nothing else clears them */
 	sqram_tables_build();		/* sqinit.c: small SQRAM tables */
 	globals_init();			/* ginit.c: initial values of the globals */
 	rate_tables_build();		/* ratetab.c: tables of the in-place data built from 802.11 */

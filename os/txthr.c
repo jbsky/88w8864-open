@@ -264,6 +264,7 @@ void txq_stop_tick(void)
 {
 	u32 q, r5 = 0, FB = 0x18BF2;
 
+	softba_tick();
 
 	for (q = 0; q < 8; q++) {
 		u32 c;

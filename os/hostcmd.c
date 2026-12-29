@@ -1214,6 +1214,7 @@ static __attribute__((noinline)) u32 hc_bastream(u32 macid, u8 *b)
 		r4 = tid_queue(q);
 		if (BA_OFF(r4))
 			return 1;
+		softba_close(r4);
 		irq_save();
 		p = BA_STA(r4);
 		if (p) {
@@ -1282,6 +1283,7 @@ static __attribute__((noinline)) u32 hc_bastream(u32 macid, u8 *b)
 		REG32(0x1E940u + 4 * q) = x;
 		if ((s32)x >= 1) {
 			REG32(0x1E940u + 4 * q) = 0;
+			softba_check(p, L);
 			return 1;
 		}
 		return 0;
@@ -1361,6 +1363,7 @@ static __attribute__((noinline)) u32 hc_bastream(u32 macid, u8 *b)
 	}
 	if (L[38])
 		sta_tid_set(p, tid, 0);
+	softba_open(r4, p, m, x >> 2, L);
 	e = 0xC0005D10u + q * 7;
 	os_memcpy((void *)e, L + 24, 6);
 	REG8(e + 6) = 1;

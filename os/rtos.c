@@ -51,6 +51,16 @@ u32 rtos_q_recv(u32 q, u32 a, u32 b)
 	return out;
 }
 
+/* not in the stock: the bits of a that queue q holds now, 0 if none; they are taken */
+u32 rtos_q_poll(u32 q, u32 a)
+{
+	u32 out;
+
+	if (K_Q_RECV(0x1C198 + 40 * q, a, 1, &out, 0))
+		return 0;
+	return out & a;
+}
+
 u32 rom_q_91e(u32 i, u32 b, u32 c, u32 d)
 {
 	(void)c;
