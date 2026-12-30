@@ -160,6 +160,17 @@ u32 rate_adapt(volatile u8 *s)
 	H(FL + 2) = h;
 	if (h >= 1000)
 		B(FL) = 0;
+	/* A faster rate is tried and nobody answers: rate_probe_eval() waits for more frames, which
+	 * hardly go any more (0.2 s without an answer, seen on the air).  Back to the rate that works,
+	 * and the next try in a second, as after any other that failed: the silence may come from a
+	 * collision, and with more the client stayed at a slow rate for tens of seconds. */
+	if (st == 2 && S(48) > S(44) && softba_silent(S(0))) {
+		S(96) = 0;
+		rate_apply(s, S(44));
+		S(40) = 1000;
+		ac_blk_clr((u32)s);
+		goto out;
+	}
 	if (st) {
 		if (rate_probe_eval(s) == 1)
 			ac_blk_clr((u32)s);

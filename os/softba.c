@@ -14,11 +14,19 @@
  * The host sees nothing: it has its session in hardware queue r4, and tx_prepare() changes the queue.
  * Without any Block-Ack the session goes back to the chip by itself (softba_late).
  *
- * How it works is set by the bits of DEFAULT:
- *   bit 0 on; bit 1 a frame sent again is not encrypted again;
- *   bit 4 the first two sessions of the clients go to queues 0 and 2;
- *   bit 5 no padding after a group (softba_tail);
- *   bit 7 one group at a time in the chip (softba_turn)
+ * With OS_LAB, for the bench only, orders choose the sessions and the way (softba_set):
+ *   9010: last 4 bytes of the address of the client, first one high;
+ *   9011: bit 0 on, bit 1 a frame sent again is not encrypted again,
+ *         bits 8 to 11 hardware queue (0 or 2), bits 16 to 23 most frames in an A-MPDU
+ *         bit 4: order 9010 gave the last 4 bytes of one of our addresses, and the
+ *         first two sessions of its clients go to queues 0 and 2
+ *         bit 5: no padding after a group (softba_tail)
+ *         bit 6: the queue is held as the stock does, which waits for the chip
+ *         bits 24 to 27: attempts of the chip for a group (0: one, as the stock)
+ *         bit 7: one group at a time in the chip (softba_turn)
+ *   9012: bits 0 to 15 longest wait for a Block-Ack, in microseconds (2000); bits 16 to 23
+ *         longest group, in units of 100 us (0: softba_room); bits 24 and 25 the RTS: 0 when it is
+ *         needed (softba_rts), 1 never, 2 always
  */
 #include "os.h"
 
@@ -30,9 +38,11 @@
 #define UNUSED		5000000		/* in microseconds */
 #define WEAKER		(6 * 8)		/* 6 dB */
 #define HEARD		62
+#define QUIET		4000000		/* in microseconds */
+#define FRAME		1600		/* bytes: a full one, its delimiter and padding */
 #define SECOND		1000000
 #define FAST		75000		/* kbit/s: more than one stream of 20 MHz */
-#define DEFAULT		179		/* bits 0, 1, 4, 5 and 7, see above */
+#define DEFAULT		179		/* bits 0, 1, 4, 5 and 7 of order 9011 */
 
 enum { OFF, ON, CLOSING };
 enum { N_OPEN, N_BA, N_MATCH, N_LATE, N_AGAIN, N_OLD, N_FULL, N_ABORT };
@@ -45,6 +55,11 @@ struct ses {
 	u32 wants, turn;		/* it is kept waiting by the other one; the next group is its own */
 	u32 left;			/* when the client went to sleep */
 	u32 used;			/* when the host sent the last frame */
+	u32 window;			/* of the client, in frames */
+	u32 top, told;			/* the last frame that the client received; there is one */
+	u32 polled;			/* the client sleeps, and asks for a frame */
+	u32 guard, lost;		/* RTS before each group; when the last one without an answer was */
+	u32 bytes;			/* the longest A-MPDU that the client takes, less one */
 	u32 asked, slow;		/* by the host; when it was last seen not to be fast */
 	u32 since, frames, rate;	/* frames since then; frames of the second before */
 	u32 size, sched, begun, back, status;	/* the group: when, and what the chip said */
@@ -263,7 +278,7 @@ void softba_open(u32 r4, u32 sta, u32 bytes, u32 dens, const u8 *L)
 	s->used = s->since = s->slow = REG32(CLOCK_US);
 	s->asked = L[11] >> 7;
 	s->frames = s->rate = 0;
-	s->late = s->head = s->held = s->probe = s->asleep = s->alone = s->sent = s->waiting = s->wants = s->turn = 0;
+	s->late = s->head = s->held = s->probe = s->asleep = s->alone = s->told = s->polled = s->guard = s->sent = s->waiting = s->wants = s->turn = 0;
 	chip_slot(s, 0);
 	os_memclr((void *)t, 1336);
 	for (i = 0; i < 6; i++) {
@@ -272,6 +287,7 @@ void softba_open(u32 r4, u32 sta, u32 bytes, u32 dens, const u8 *L)
 	}
 	if (!win || win > 64)
 		win = 64;
+	s->window = win;
 	if (n && n < win)
 		win = n;
 	B(t + 0x51F) = L[31];
@@ -286,6 +302,7 @@ void softba_open(u32 r4, u32 sta, u32 bytes, u32 dens, const u8 *L)
 	}
 	s->old[4] = MAC(0xEC0 + 4 * q);
 	ba_qmap(q, bytes, dens);
+	s->bytes = bytes;
 	B(0x18AFF) = 1;			/* rx_frame() looks at the Block-Acks */
 	B(t + 0x525) = 1;
 	s->state = ON;
@@ -412,21 +429,46 @@ void softba_close(u32 r4)
 		}
 }
 
-/* Power management bit of a received data frame h.  The host delivers to a client that sleeps, but
- * it does not know the frames that are here already: they would be sent for nothing, and after
- * LATE_MAX times the session would be given up. */
+/* txq_sched() drops a frame after half a second: not for the time that the client spent away, which
+ * starts later for a frame that came meanwhile.  The queue goes on. */
+static void go_on(struct ses *s)
+{
+	u32 e;
+
+	irq_save();
+	for (e = W(ENT(HQ(s)) + 0x500); e; e = W(e + 4)) {
+		u32 t = REG32(CLOCK_US), in = t - W(W(e) + 100), away = t - s->left;
+
+		W(W(e) + 100) += in < away ? in : away;
+	}
+	irq_restore();
+	s->left = REG32(CLOCK_US);
+	rom_q_91e(3, 0x80u << HQ(s), 0, 0);
+}
+
+/* A received frame h: the power management bit of a data frame, or a PS-Poll.  The host delivers to a
+ * client that sleeps, but it does not know the frames that are here already: they would be sent for
+ * nothing, and after LATE_MAX times the session would be given up.  A PS-Poll lets one of them go: the
+ * host takes no other poll until the frame that it sent for the last one is over. */
 void softba_pm(u32 h)
 {
-	u32 fc = H(h + 2), now = fc >> 12 & 1, e;
+	u32 fc = H(h + 2), now = fc >> 12 & 1, poll = (fc & 0xFC) == 0xA4;
 	struct ses *s;
 
-	if ((fc >> 2 & 3) != 2)
+	if ((fc >> 2 & 3) != 2 && !poll)
 		return;
 	for EACH(s) {
-		if (s->state != ON || now == s->asleep ||
-		    os_memcmp((const volatile u8 *)(h + 12), (const volatile u8 *)(ENT(HQ(s)) + 0x518), 6))
+		if (s->state != ON || os_memcmp((const volatile u8 *)(h + 12), (const volatile u8 *)(ENT(HQ(s)) + 0x518), 6))
+			continue;
+		if (poll && s->asleep) {
+			s->polled = 1;
+			go_on(s);
+			continue;
+		}
+		if (poll || now == s->asleep)
 			continue;
 		s->asleep = now;
+		s->polled = 0;
 		if (now) {
 			s->left = REG32(CLOCK_US);
 			/* the other one may wait for its group: softba_turn() */
@@ -434,16 +476,7 @@ void softba_pm(u32 h)
 				rom_q_91e(3, 0x80u << (HQ(s) ^ 2), 0, 0);
 			continue;
 		}
-		/* txq_sched() drops a frame after half a second: not for the time spent away, which
-		 * starts later for a frame that came meanwhile */
-		irq_save();
-		for (e = W(ENT(HQ(s)) + 0x500); e; e = W(e + 4)) {
-			u32 t = REG32(CLOCK_US), in = t - W(W(e) + 100), away = t - s->left;
-
-			W(W(e) + 100) += in < away ? in : away;
-		}
-		irq_restore();
-		rom_q_91e(3, 0x80u << HQ(s), 0, 0);
+		go_on(s);
 	}
 }
 
@@ -452,7 +485,36 @@ u32 softba_asleep(u32 q, u32 again)
 {
 	struct ses *s = on(q);
 
-	return s && s->asleep && again;
+	return s && s->asleep && again && !s->polled;
+}
+
+/* 1: a new frame, d after the oldest one that is not over, is beyond the window.  A frame that is kept
+ * while the client sleeps does not stop the new ones: past the window the client gives it up, and it
+ * would be sent for nothing until it is too old, before all the others. */
+u32 softba_ahead(u32 q, u32 again, u32 d)
+{
+	return on(q) && !again && (d & 0xFFF) >= on(q)->window;
+}
+
+/* 1: the client received a frame that is a window after frame seq: it has given that one up.  Where its
+ * Block-Ack starts does not tell: some start at the first frame of the group. */
+u32 softba_passed(u32 q, u32 seq)
+{
+	struct ses *s = on(q);
+	u32 d = s && s->told ? (s->top - seq) & 0xFFF : 0;
+
+	return d && d >= s->window && d < 0x800;
+}
+
+/* a frame of queue q goes to the chip.  1: it is the answer to a PS-Poll, alone */
+u32 softba_answer(u32 q)
+{
+	struct ses *s = on(q);
+	u32 r = s && s->polled;
+
+	if (r)
+		s->polled = 0;
+	return r;
 }
 
 /* The choice of the rate reads what a group gave, as sta_air_accum() does with the counters that
@@ -472,6 +534,17 @@ static void figures(struct ses *x, u32 got)
 	W(s + 100) = 0;
 	irq_restore();
 	x->sent = 0;
+}
+
+/* 1: the last two groups of station id had no answer at all */
+u32 softba_silent(u32 id)
+{
+	struct ses *s;
+
+	for EACH(s)
+		if (s->state == ON && B(W(BA_STATIONS + 4 * HQ(s)) + 13) == id)
+			return s->late >= 2 && !s->asleep;
+	return 0;
 }
 
 /* No Block-Ack came: one frame alone goes next.  The Block-Ack that answers it tells of the 64
@@ -523,6 +596,35 @@ void softba_go(u32 q)
 	mac_254_clr(q);
 	s->paused = 0;
 	irq_restore();
+}
+
+/* The first frame of a group goes to the chip, more: others follow it.  1: the chip sends an RTS before.
+ * A neighbour that does not hear us speaks during the group, and all of it is lost: 5 ms.  An RTS is
+ * short, and the CTS of the client silences those around it.  It costs air too, so it comes with the
+ * first group that has no answer, and goes when all the groups had one for QUIET. */
+u32 softba_rts(u32 q, u32 more)
+{
+	struct ses *s = on(q);
+
+	if (!s || !more)
+		return 0;
+	if (s->guard && REG32(CLOCK_US) - s->lost > QUIET)
+		s->guard = 0;
+	return s->guard;
+}
+
+/* The most frames in a group at the rate of word w, for hardware queue q.  safe: behind an RTS, which
+ * makes it worth to stay longer.  A group ends after 5.4 ms at most (802.11, aPPDUMaxTime). */
+u32 softba_room(u32 q, u32 w, u32 safe)
+{
+	struct ses *s = on(q);
+	u32 n, most, us = safe ? 5000 : 2500;
+
+	n = ROM_UDIV(ROM_UDIV(rt_kbps(&w), 100) * (us / 100), FRAME / 10 * 8);
+	most = s ? (s->bytes + 1) / FRAME : 64;
+	if (n > most)
+		n = most;
+	return n > 2 ? n : 2;
 }
 
 /* how often the chip may try to send a group */
@@ -611,8 +713,12 @@ u32 softba_mine(u32 q, u32 start, const volatile u8 *bits)
 		return 1;
 	for (i = 0; i < s->sent; i++) {
 		d = (s->group[i] - start) & 0xFFF;
-		if (d < 64 && (bits[d >> 3] >> (d & 7) & 1))
+		if (d < 64 && (bits[d >> 3] >> (d & 7) & 1)) {
 			got++;
+			if (!s->told || ((s->group[i] - s->top) & 0xFFF) < 0x800)
+				s->top = s->group[i];
+			s->told = 1;
+		}
 	}
 	if (!got) {
 		stale++;
@@ -705,6 +811,8 @@ void softba_late(u32 q)
 	if (!s || s->asleep)
 		return;
 	count[N_LATE]++;
+	s->guard = 1;
+	s->lost = REG32(CLOCK_US);
 	figures(s, 0);
 	s->probe = !s->probe && !s->alone;
 	if (++s->late < LATE_MAX)

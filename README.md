@@ -5,18 +5,18 @@ An open-source replacement for the closed firmware of the Marvell (now NXP) 88W8
 It is loaded by the Linux `mwlwifi` driver in place of `88W8864.bin` and speaks the same
 host interface.
 
-Release 7.2.240.82.  The image is built from this tree alone: no part of the original
+Release 7.2.240.95 ([what changed](CHANGELOG.md)).  The image is built from this tree alone: no part of the original
 firmware is needed.  Its tables of hardware values come from there (see below).
 
-**Keep a way back.**  It was tested at length on one router only, a WRT1900AC v1, and each
-radio of a WRT1900AC v2 ran as an access point for ten minutes of traffic.  On the other
-models nobody has reported a trial yet.
+It runs in daily use on a WRT1900AC v1, and on a WRT1900AC v2 as an access point.  Reports from the
+other models are welcome.  The driver loads the firmware at each start: to go back to Marvell's, put its
+file in place again.
 
 ## What works
 
 Tried on a WRT1900AC v1 (OpenWrt 25.12) with the driver of the branch
 [`open-firmware`](https://github.com/jbsky/mwlwifi/tree/open-firmware), at 5 GHz, with a
-Qualcomm QCA9880 at the other end: of 71 checks, 41 pass, 5 fail (see the limits) and 25 do
+Qualcomm QCA9880 at the other end: of 70 checks, 41 pass, 4 fail (see the limits) and 25 do
 not apply to this chip or to this bench.
 
 | | |
@@ -61,7 +61,7 @@ From 7.2.240.43 on, `iw set bitrates` also holds for the HT rates of an 802.11ac
   traffic beyond goes frame by frame, much slower: with five classes of traffic to one
   client, the fifth gets about 70 Mbit/s where the others get 390 to 470.
 - **WPA2-Enterprise**: when the server asks the client again, the traffic sometimes stops for
-  some seconds.
+  some seconds.  Not in the last run, but it comes and goes.
 - **The transmit power** comes from the calibration data of the router: a setting made with
   `iw` or LuCI changes nothing.
 - **40 MHz with the second channel below (HT40-)**: the client of the bench did not join.
@@ -87,6 +87,12 @@ Mbit/s, means of 12 minutes per mode):
 - That far client is a USB stick under Linux.  A far phone gains more, at the expense of the
   near client: 2.2 to 10.7 Mbit/s, and 18.7 to 14.1 for the near one (six runs of 25 s per
   mode).  Beside the fast client: 2.7 to 7.1, and 69 to 54 for the fast one (four runs).
+- Those figures are from 7.2.240.82.  Since 7.2.240.95 the firmware also sends an RTS before a
+  group when the last ones got no answer, and then makes the groups longer.  With a near client
+  and a phone at -70 dBm, both downloading, medians of ten slices of 10 s per mode, in two runs of a bench build:
+  23.0 and 22.5 Mbit/s in all without RTS, 29.0 and 28.5 with it (the phone alone: 7.3 to 8.2,
+  and 7.3 to 7.9).  In another run the same phone stayed near 1 Mbit/s in both modes: it lost
+  frames that it had acknowledged.  The reason is not known.
 - Two clients at a time.  A third one can take the place of a silent or a nearer one; the
   others stay with the chip, as does a client faster than 75 Mbit/s.
 - The processor of the router works more: 12 % in place of 7 %, and 15 % in place of 12 %.

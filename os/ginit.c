@@ -112,7 +112,7 @@ static void sqram_globals(void)
 	B(0xC0003081) = 0x90;			/* OUI 00:90:4C (pre-802.11n HT element) at */
 	B(0xC0003082) = 0x4C;			/* 0xC0003080..82 */
 	B(0xC0003084) = 0x17;			/* OUI 00:17:35 at 0xC0003083..85, compared with */
-	B(0xC0003085) = 0x35;			/* vendor elements (ie_ht.c) */
+	B(0xC0003085) = 0x35;			/* vendor elements (leafmisc20) */
 	W(0xC000308C) = 0xC00ACFE8;		/* list {head, tail, head} (mac_init) */
 	W(0xC0003090) = 0xC00AD018;
 	W(0xC0003094) = 0xC00ACFE8;

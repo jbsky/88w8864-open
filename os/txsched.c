@@ -3,7 +3,7 @@
  *     frames that are not for the queue's peer / in a done state / migrated to
  *     another queue / too old (0x7A120 ticks, per-retry histograms); refill the
  *     rate words of BA frames; count the A-MPDU length (BA window end, rate
- *     limit table 0x197B4 / 0x1979C, sequence span >= 64) and mark the last
+ *     limit table 0x197B4 / 0x1979C, or softba_room(), sequence span >= 64) and mark the last
  *     frame of the burst; submit each frame to the hardware (tx_submit_key).
  *     Counters at 0x1E9F0 and per-AC in the MAC context.  Transcribed branch for
  *     branch from the stock control flow.  r8 (the peer of the hardware queue)
@@ -21,10 +21,13 @@ static u32 seq_of(u32 slot)
 	return H(W(W(slot) + 4) + 24) >> 4;
 }
 
+
+
 u32 txq_sched(u32 q)
 {
 	u32 t = BA_STREAMS + 1336 * q, s, p, ba = BA_CTRL + 20 * q;
 	u32 cnt = 0, last = 0, short_ = 0, seq0, seq1 = 0, r8 = 0, hq, st, x, r;
+	u32 safe = 0;
 
 	if (softba_closing(q))
 		return 0;
@@ -44,6 +47,8 @@ top:
 		goto next;
 	if (softba_asleep(q, B(p + 95)))
 		goto next;
+	if (softba_ahead(q, B(p + 95), seq_of(s) - seq0))
+		goto end;
 	if (B(t + 0x52A) != 1) {
 		txq_remove(p, B(t + 0x523), 1);
 		CNT(48);
@@ -90,7 +95,7 @@ ours:
 	if (hq < 8)
 		r8 = W(BA_STATIONS + 4 * hq);
 	if (B(p + 95)) {
-		if (MAC600 - W(p + 100) > 0x7A120) {
+		if (MAC600 - W(p + 100) > 0x7A120 || softba_passed(q, seq_of(s))) {
 			softba_old(q);
 			if (q < 8) {
 				u32 k = B(0x18D32 + q);
@@ -129,7 +134,7 @@ ours:
 	x = W(s + 4);
 	if (x)
 		seq1 = seq_of(x);
-	if (B(t + 0x52C) == cnt || !x || ((seq1 - seq0) & 0xFFF) >= 64) {
+	if (!x || ((seq1 - seq0) & 0xFFF) >= 64 || softba_ahead(q, B(W(x) + 95), seq1 - seq0) || B(t + 0x52C) == cnt) {
 		W(ba + 8) = 1;
 		last = 1;
 		B(t + 0x52B) = 1;
@@ -171,11 +176,15 @@ ours:
 			W(p + 40) = W(p + 40) & ~0x7F00u;
 		}
 	}
-	x = (W(p + 40) >> 8) & 0x7F;
-	x = B((W(CUR_WIDTH) ? 0x1979C : 0x197B4) + x);
 	cnt += 1;
 	softba_sent(q, cnt - 1, seq_of(s));
-	if (softba_probe(q))
+	if (cnt == 1) {			/* bit 5: the chip sends an RTS; the threshold of the host sets it too */
+		if (softba_rts(q, W(s + 4)))
+			W(p + 28) |= 32;
+		safe = W(p + 28) & 32;
+	}
+	x = softba_room(q, W(p + 40), safe);
+	if (softba_answer(q) || softba_probe(q))
 		x = 1;
 	if (cnt >= x) {
 		W(ba + 8) = 1;

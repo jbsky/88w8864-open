@@ -638,6 +638,10 @@ void tx_reclaim_all(void);
 u32 txq_remove(u32 pkt, u32 q, u32 rel);
 
 /* os/txsched.c */
+u32 lab_order(u32 v);
+void lab_frame(u32 p);
+void softba_set(u32 n, u32 v);
+u32 softba_count(u32 n);
 u32 softba_queue(u32 q);
 u32 softba_again(u32 n);
 void softba_old(u32 q);
@@ -655,10 +659,16 @@ u32 softba_poll(void);
 u32 softba_turn(u32 q);
 void softba_next(u32 q);
 u32 softba_tries(u32 q);
+u32 softba_rts(u32 q, u32 more);
+u32 softba_room(u32 q, u32 w, u32 safe);
 void softba_back(u32 q, u32 status);
 u32 ba_rtx_look(u32 n, u32 t0, u32 most);
 u32 softba_first(u32 q);
 u32 softba_probe(u32 q);
+u32 softba_answer(u32 q);
+u32 softba_silent(u32 id);
+u32 softba_ahead(u32 q, u32 again, u32 d);
+u32 softba_passed(u32 q, u32 seq);
 void softba_pm(u32 h);
 void softba_heard(u32 sta, u32 d);
 void softba_check(u32 sta, const u8 *L);

@@ -62,8 +62,8 @@ u32 sta_add(u32 macid, u8 *mac, u32 aid, u32 unused, u32 rates, u8 *p6, u32 v7)
 	return r;
 }
 
-/* a station to which the host has left no VHT rate ("iw set bitrates") is an HT
- * one, with the ladder of these */
+/* not in the stock: a station to which the host has left no VHT rate ("iw set
+ * bitrates") is an HT one, with the ladder of these */
 void sta_vht_left(u8 *rates)
 {
 	if ((*(volatile u32 *)(rates + 24) & 0x3F) == 0x3F) {

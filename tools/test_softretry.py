@@ -43,6 +43,8 @@ class Air:
         c.replace('ba_tbl_wr', lambda: self.table.__setitem__(c.args(1)[0], tuple(c.args(3)[1:])) or 1)
         c.replace('ba_tbl_rd', self.read)
         c.put(bytes([64] * 96), 0x1979C)
+        for i in range(8):      # HT_KBPS, long and short GI: a group of 25 ms at MCS7 has no limit but the window
+            c.put32(0x19260 + 16 * i, 6500 * (1, 2, 3, 4, 6, 8, 9, 10)[i]), c.put32(0x19264 + 16 * i, 65000 * (1, 2, 3, 4, 6, 8, 9, 10)[i] // 9)
         c.put(bytes([4, 5, 6, 7]), 0x1982C)
         for i in range(24):
             c.put32(0x197CC + 4 * i, 3)
@@ -95,6 +97,7 @@ class Air:
         else:
             c.put32(BA_CTRL + 20 * q + 12, 0)
             b[15], b[24], b[28:34], b[36] = flag << 7, 16, who, q - 4
+            b[37] = 3                                   # the client takes 64 KB
         c.put(b, COMMAND)
         c.call('hc_dispatch')
 

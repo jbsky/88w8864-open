@@ -86,7 +86,7 @@ void key_set(u8 *k, u8 *sta)
 	 * macid) holds our transmit key, which it would overwrite.  Left out of
 	 * the hardware: the peer's group frames reach the host raw. */
 	if (fl & 2) {
-		/* a driver that knows of it (flags bits 8..15 not zero) gets the
+		/* feature gtk3: a driver that knows of it (flags bits 8..15 not zero) gets the
 		 * unicast key slot of a station for this key; e[0x31] = 0x80 |
 		 * slot tells rx_decrypt.  The driver gives a number there, but
 		 * its numbers are not ours: up to 7.2.240.40 that slot could be

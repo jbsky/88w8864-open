@@ -4,7 +4,7 @@
  *                              rates, DS/CF params, TIM / country / ERP / RSN / HT /
  *                              extended rates / vendor (WMM, WPS) / per-BSS blocks.
  *                              buf u16 0 = body length; returns length + 28.
- * Element-copy helpers are the open ones (bss_tbl.c, bcn_ie.c, ie_find.c, name32_cpy).
+ * Element-copy helpers are the open ones (leafmisc11 / 14 / 17, name32_cpy).
  */
 #include "os.h"
 
