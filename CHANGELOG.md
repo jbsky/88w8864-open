@@ -2,6 +2,15 @@
 
 What changes for those who use the firmware.  The commits have the details and the measurements.
 
+## 7.2.240.96
+
+- **Longer groups at 20 MHz.**  A group of frames made by the chip for an 802.11n client lasted 1.6 ms at
+  most, 16 frames with two streams.  With the access time that OpenWrt sets (2 ms), one group goes at a
+  time, and much of the air was lost between them.  It may now last 3 ms.  The limits at 40 MHz are the
+  same as before.
+- Measured on a busy channel at 2.4 GHz, two streams, one client: 26.5 to 27.0 Mbit/s before, 32.6 to 32.8
+  now.  Two clients at once: 45 Mbit/s in all before, 54 now (medians of 6 runs that vary a lot).
+
 ## 7.2.240.95
 
 - **RTS when it is needed.**  When a client does not answer a group of frames, the firmware sends an RTS

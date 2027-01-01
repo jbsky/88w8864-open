@@ -27,6 +27,7 @@ test: $(IMAGE)
 	$(PYTHON) tools/test_giveback.py $(IMAGE) $(MAP)
 	$(PYTHON) tools/test_guard.py $(IMAGE) $(MAP)
 	$(PYTHON) tools/test_softretry.py $(IMAGE) $(MAP)
+	$(PYTHON) tools/test_ht20len.py $(IMAGE) $(MAP)
 
 clean:
 	rm -rf $(IMAGE) tools/__pycache__

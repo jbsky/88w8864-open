@@ -7,6 +7,7 @@
  */
 #include "os.h"
 
+#define HT20_TIME	30	/* in units of 100 us */
 #define RATEW(i)            REG32(RATE_WORDS + 4 * (i))
 
 u32 rt_mode(void)
@@ -73,6 +74,13 @@ u32 rt_limit(u32 sta, u32 idx, u32 gi, u32 bw)
 	v = *(volatile u16 *)(0x18FB4 + 2 * idx);
 	if (!gi && v != 0xFFFFC)
 		v >>= 1;
+	/* 802.11n at 20 MHz.  The table is made for 1.5 ms at 40 MHz, and half of its bytes are as long here: 16 frames with 2 streams.  With the access of 2 ms of
+	 * OpenWrt one such A-MPDU goes at a time, and less than half of the air is used. */
+	if (bw == 1 && !gi) {
+		u32 d = ((idx & 0x7F) << 8) | (bw & 3), t = HT20_TIME;
+
+		v = ROM_UDIV(rt_kbps(&d) * t, 80);
+	}
 	if (v > m)
 		v = m;
 	if (ld32u(e + 0x3A) && bw == 2) {

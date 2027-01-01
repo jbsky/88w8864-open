@@ -5,7 +5,7 @@ An open-source replacement for the closed firmware of the Marvell (now NXP) 88W8
 It is loaded by the Linux `mwlwifi` driver in place of `88W8864.bin` and speaks the same
 host interface.
 
-Release 7.2.240.95 ([what changed](CHANGELOG.md)).  The image is built from this tree alone: no part of the original
+Release 7.2.240.96 ([what changed](CHANGELOG.md)).  The image is built from this tree alone: no part of the original
 firmware is needed.  Its tables of hardware values come from there (see below).
 
 It runs in daily use on a WRT1900AC v1, and on a WRT1900AC v2 as an access point.  Reports from the

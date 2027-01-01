@@ -1462,7 +1462,7 @@ STEPS['build11'] = dict(STEPS['sgi1'], nostock=True, veneers='veneers.S', pin_pl
                         pin_keeps='maps/sgi1.keeps')
 # sba1: from sgi1: the firmware sends the lost frames of two A-MPDU sessions again, when the host asks for it
 # (os/softba.c, tools/test_softretry.py); 0x2E to 0x51 were images of the bench
-STEPS['sba1'] = dict(STEPS['sgi1'], defs=['-DOS_FW_RELEASE=0x0702F05F'] + STEPS['sgi1']['defs'][1:] + ['-DOS_SOFTBA'],
+STEPS['sba1'] = dict(STEPS['sgi1'], defs=['-DOS_FW_RELEASE=0x0702F060'] + STEPS['sgi1']['defs'][1:] + ['-DOS_SOFTBA'],
                      auto=STEPS['sgi1']['auto'] + ['softba.c'],
                      data_dead=STEPS['sgi1'].get('data_dead', []) + [(0x1979C, 0x197CC, 'A-MPDU limits in frames; os/softba.c softba_room')])
 # build14: sba1 without the stock image (sba1's placement)
