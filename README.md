@@ -8,16 +8,18 @@ host interface.
 Release 7.2.240.96 ([what changed](CHANGELOG.md)).  The image is built from this tree alone: no part of the original
 firmware is needed.  Its tables of hardware values come from there (see below).
 
-It runs in daily use on a WRT1900AC v1, and on a WRT1900AC v2 as an access point.  Reports from the
-other models are welcome.  The driver loads the firmware at each start: to go back to Marvell's, put its
-file in place again.
+It runs in daily use on a WRT1900AC v1, and on a WRT1900AC v2 as an access point.  7.2.240.95 was also
+tried on a WRT1900ACS, as an access point on both bands: about the speed of Marvell's at 5 GHz, not
+compared at 2.4 GHz.  Reports from the WRT1200AC are welcome.  The driver loads the firmware at each
+start: to go back to Marvell's, put its file in place again.
 
 ## What works
 
 Tried on a WRT1900AC v1 (OpenWrt 25.12) with the driver of the branch
 [`open-firmware`](https://github.com/jbsky/mwlwifi/tree/open-firmware), at 5 GHz, with a
-Qualcomm QCA9880 at the other end: of 70 checks, 41 pass, 4 fail (see the limits) and 25 do
-not apply to this chip or to this bench.
+Qualcomm QCA9984 at the other end: of 70 checks, 42 pass, 3 fail and 25 do not apply to this chip or
+to this bench (7.2.240.96, 1 January 2027).  The three: the transmit power (see the limits), and two that
+say nothing of the router, HT40- and a channel switch, because that client has to stay on its channel.
 
 | | |
 |---|---|
@@ -57,15 +59,11 @@ From 7.2.240.43 on, `iw set bitrates` also holds for the HT rates of an 802.11ac
   firmware can prevent this for two clients: see below.
 - **No CCMP-256 nor GCMP**, and none of the 802.11w ciphers that go with them: the chip is not
   announced with them.  WPA3 works, with CCMP.
-- **Four aggregation sessions per radio**, for all the clients and mesh peers together.  The
-  traffic beyond goes frame by frame, much slower: with five classes of traffic to one
-  client, the fifth gets about 70 Mbit/s where the others get 390 to 470.
-- **WPA2-Enterprise**: when the server asks the client again, the traffic sometimes stops for
-  some seconds.  Not in the last run, but it comes and goes.
+- **Four aggregation sessions per radio at a time**, for all the clients and mesh peers together.  The
+  traffic beyond goes frame by frame, much slower: 75 Mbit/s where the others get 320 to 460.  The driver
+  of the branch above gives it the place of a session without traffic for 5 seconds.
 - **The transmit power** comes from the calibration data of the router: a setting made with
   `iw` or LuCI changes nothing.
-- **40 MHz with the second channel below (HT40-)**: the client of the bench did not join.
-- **A channel switch announced to the clients**: that client was lost.
 - **TKIP** is held to 54 Mbit/s by the 802.11n standard, and deprecated: use CCMP.
 - **Not tried**: radar channels.
 
@@ -96,7 +94,7 @@ Mbit/s, means of 12 minutes per mode):
 - Two clients at a time.  A third one can take the place of a silent or a nearer one; the
   others stay with the chip, as does a client faster than 75 Mbit/s.
 - The processor of the router works more: 12 % in place of 7 %, and 15 % in place of 12 %.
-- It has run on one router only.
+- The measurements are from one router, a WRT1900AC v1.
 
 Measured on the test bench (TCP, iperf3, 5 GHz, a client with 3 streams):
 
